@@ -2,9 +2,9 @@
 
 # Vacancy Catalog
 
-Total vacancies: 55
+Total vacancies: 57
 
-- Found: 10
+- Found: 12
 - Applied: 41
 - Interview: 4
 
@@ -12,6 +12,8 @@ Total vacancies: 55
 
 | Date | Company | Vacancy | Location | Source | Status | Changed | External | Company research | CV | Cover letter | Analysis | Interview |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|
+| 2026-11-29 | [Calendly](../registry/jobs/20261129_calendly_cf0882f11fdf4d5791e45f9c1d14c90d/) | [Staff Platform Engineer](../registry/jobs/20261129_calendly_cf0882f11fdf4d5791e45f9c1d14c90d/job.md) | United States | Jobspresso | Found | 2026-11-29 | [Jobspresso](https://jobspresso.co/job/staff-platform-engineer-calendly/) | — | — | — | — | — |
+| 2026-11-29 | [Monzo](../registry/jobs/20261129_monzo_9d4787792e7a44cc8191d03270fe8037/) | [Senior Backend Engineer](../registry/jobs/20261129_monzo_9d4787792e7a44cc8191d03270fe8037/job.md) | UK | Jobicy | Found | 2026-11-29 | [Jobicy](https://jobicy.com/jobs/164883-senior-backend-engineer-16) | — | — | — | — | — |
 | 2026-11-27 | [N-iX](../registry/jobs/20261127_n-ix_db3559f2b49748229b708e97ae6294a0/) | [Senior PHP Full-Stack Engineer (3 months involvement) (#6095)](../registry/jobs/20261127_n-ix_db3559f2b49748229b708e97ae6294a0/job.md) | Київ, Львів, Дніпро, Вінниця, Івано-Франківськ, Тернопіль, віддалено | Dou | Found | 2026-11-27 | [Dou](https://jobs.dou.ua/companies/n-ix/vacancies/374556/) | [Open](../registry/jobs/20261127_n-ix_db3559f2b49748229b708e97ae6294a0/company.md) | — | — | — | — |
 | 2026-11-27 | [Teamvoy](../registry/jobs/20261127_teamvoy_1dc0e3578ead413e9c66d03e7fd84ca2/) | [Middle Backend Developer (Golang)](../registry/jobs/20261127_teamvoy_1dc0e3578ead413e9c66d03e7fd84ca2/job.md) | Львів, віддалено | Dou | Found | 2026-11-27 | [Dou](https://jobs.dou.ua/companies/teamvoy/vacancies/381249/) | [Open](../registry/jobs/20261127_teamvoy_1dc0e3578ead413e9c66d03e7fd84ca2/company.md) | — | — | — | — |
 | 2026-11-27 | [Global {M}](../registry/jobs/20261127_global-m_1a560f105de440789114dc394a7d15a3/) | [Software Engineer Backend Focussed](../registry/jobs/20261127_global-m_1a560f105de440789114dc394a7d15a3/job.md) | Albania, Andorra, Austria, Belarus, Belgium, Bosnia and Herzegovina, Bulgaria, Croatia, Cyprus, Czechia, Denmark, Estonia, Faroe Islands, Finland, France, Germany, Gibraltar, Greece, Guernsey, Holy See (Vatican City State), Hungary, Iceland, Ireland, Isle of Man, Italy, Jersey, Kosovo, Latvia, Liechtenstein, Lithuania, Luxembourg, Malta, Moldova, Monaco, Montenegro, Netherlands, North Macedonia, Norway, Poland, Portugal, Romania, San Marino, Serbia, Slovakia, Slovenia, Spain, Svalbard and Jan Mayen, Sweden, Switzerland, Ukraine, United Kingdom, Åland Islands | Himalayas | Found | 2026-11-27 | [Himalayas](https://himalayas.app/companies/global-m/jobs/software-engineer-backend-focussed?utm_source=api) | — | — | — | — | — |
