@@ -1,0 +1,21 @@
+{
+  "channel": "telegram",
+  "created_at": "2026-11-29T21:31:17Z",
+  "initiator": "job-intelligence-batch-vacancy-analysis",
+  "items": [
+    {
+      "company": "Monzo",
+      "country_codes": [
+        "GB"
+      ],
+      "directory": "20261129_monzo_9d4787792e7a44cc8191d03270fe8037",
+      "score": 82,
+      "title": "Senior Backend Engineer",
+      "url": "https://jobicy.com/jobs/164883-senior-backend-engineer-16",
+      "vacancy_id": "9d478779-2e7a-44cc-8191-d03270fe8037"
+    }
+  ],
+  "minimum_score": 65,
+  "notification_id": "19669843ae1ba20191f2a830a96818b308ee259edc1714ede024277ccb394ec7",
+  "schema_version": 2
+}
