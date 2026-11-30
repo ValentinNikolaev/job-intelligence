@@ -2,9 +2,9 @@
 
 # Vacancy Catalog
 
-Total vacancies: 54
+Total vacancies: 56
 
-- Found: 10
+- Found: 12
 - Applied: 40
 - Interview: 4
 
@@ -12,6 +12,8 @@ Total vacancies: 54
 
 | Date | Company | Vacancy | Location | Source | Status | Changed | External | Company research | CV | Cover letter | Analysis | Interview |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|
+| 2026-11-30 | [MacPaw](../registry/jobs/20261130_macpaw_ffc0987dc2b64a9ca67fcafa1d951ba1/) | [Senior Back-End Engineer (Golang)](../registry/jobs/20261130_macpaw_ffc0987dc2b64a9ca67fcafa1d951ba1/job.md) | Київ, за кордоном, віддалено | Dou | Found | 2026-11-30 | [Dou](https://jobs.dou.ua/companies/macpaw/vacancies/359133/) | [Open](../registry/jobs/20261130_macpaw_ffc0987dc2b64a9ca67fcafa1d951ba1/company.md) | — | — | — | — |
+| 2026-11-30 | [Frank Agency](../registry/jobs/20261130_frank-agency_da32711793ab4125bd90d48f18470d4c/) | [PHP Tech lead](../registry/jobs/20261130_frank-agency_da32711793ab4125bd90d48f18470d4c/job.md) | за кордоном, віддалено | Dou | Found | 2026-11-30 | [Dou](https://jobs.dou.ua/companies/frank-agency/vacancies/381450/) | [Open](../registry/jobs/20261130_frank-agency_da32711793ab4125bd90d48f18470d4c/company.md) | — | — | — | — |
 | 2026-11-29 | [Monzo](../registry/jobs/20261129_monzo_9d4787792e7a44cc8191d03270fe8037/) | [Senior Backend Engineer](../registry/jobs/20261129_monzo_9d4787792e7a44cc8191d03270fe8037/job.md) | UK | Jobicy | Found | 2026-11-29 | [Jobicy](https://jobicy.com/jobs/164883-senior-backend-engineer-16) | — | — | — | — | — |
 | 2026-11-27 | [N-iX](../registry/jobs/20261127_n-ix_db3559f2b49748229b708e97ae6294a0/) | [Senior PHP Full-Stack Engineer (3 months involvement) (#6095)](../registry/jobs/20261127_n-ix_db3559f2b49748229b708e97ae6294a0/job.md) | Київ, Львів, Дніпро, Вінниця, Івано-Франківськ, Тернопіль, віддалено | Dou | Found | 2026-11-27 | [Dou](https://jobs.dou.ua/companies/n-ix/vacancies/374556/) | [Open](../registry/jobs/20261127_n-ix_db3559f2b49748229b708e97ae6294a0/company.md) | — | — | — | — |
 | 2026-11-27 | [Teamvoy](../registry/jobs/20261127_teamvoy_1dc0e3578ead413e9c66d03e7fd84ca2/) | [Middle Backend Developer (Golang)](../registry/jobs/20261127_teamvoy_1dc0e3578ead413e9c66d03e7fd84ca2/job.md) | Львів, віддалено | Dou | Found | 2026-11-27 | [Dou](https://jobs.dou.ua/companies/teamvoy/vacancies/381249/) | [Open](../registry/jobs/20261127_teamvoy_1dc0e3578ead413e9c66d03e7fd84ca2/company.md) | — | — | — | — |
