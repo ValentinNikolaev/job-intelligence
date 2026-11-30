@@ -11,7 +11,7 @@ Read repository `AGENTS.md`, the
 
 Use `linkedin-profile-optimizer` for the requested profile audit, rewrite, or
 keyword map. Use `linkedin-featured-proof` only for requested proof plans, copy,
-or asset files. Prefer the highest installed `agent-plugins@valentin-agent-plugins`
+or asset files. Prefer the highest installed `writing-and-career@valentin-agent-plugins`
 version that contains the selected skill. Read its full SKILL.md and relevant
 references; a skill name in the prompt is not evidence it was loaded.
 

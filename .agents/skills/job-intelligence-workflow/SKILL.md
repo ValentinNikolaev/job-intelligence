@@ -105,7 +105,7 @@ current Codex surface, tell the user and do not publish under that profile.
    another vacancy's artifacts.
 2. Write model-produced drafts only under `.codex-work/`; the directory is ignored by Git.
 3. When a cover letter is selected, require `$write-cover-letter` from the highest installed version of
-   `agent-plugins@valentin-agent-plugins` available in the active task during
+   `writing-and-career@valentin-agent-plugins` available in the active task during
    preparation. Stop if the active task cannot load it; do not recreate the retired
    inline drafting flow.
 4. Publish through `run.py` so schema validation, hashes, atomic writes, DOCX conversion, and cache metadata remain deterministic.

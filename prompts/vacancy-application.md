@@ -315,7 +315,7 @@ not repeat separate hiring-manager, red-flag, bullet, section, or ATS review loo
    ATS compatibility, and credibility from 1–10. Fix only critical remaining issues;
    do not start a new loop.
 10. Only for a required form field or email-only route, invoke `$write-cover-letter` from the highest installed version of
-    `agent-plugins@valentin-agent-plugins` available in the active task, in Draft mode.
+    `writing-and-career@valentin-agent-plugins` available in the active task, in Draft mode.
     Treat the full vacancy as the job description; treat the configured candidate records
     as the claim source of truth and the final CV as the selected positioning for this
     application. Follow the skill's

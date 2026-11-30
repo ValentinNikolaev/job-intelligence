@@ -1,7 +1,7 @@
 schema_version: 1
 purpose: Standalone Codex LinkedIn profile and public proof workflow; no application publisher.
 skills:
-  preferred_plugin: agent-plugins@valentin-agent-plugins
+  preferred_plugin: writing-and-career@valentin-agent-plugins
   introduced_in_release: 19.0.0
   fallback:
     repository: ValentinNikolaev/agent-skills

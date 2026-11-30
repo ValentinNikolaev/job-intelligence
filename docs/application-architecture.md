@@ -27,7 +27,7 @@ per-vacancy DOCX conversion + atomic application/ publication + manifest
 The active interactive Codex task performs company research and writing. Scheduled
 preparation remains disabled because the vacancy selection must come from the user.
 The application prompt delegates a selected letter to `$write-cover-letter` from the
-highest installed version of `agent-plugins@valentin-agent-plugins`; the task must stop
+highest installed version of `writing-and-career@valentin-agent-plugins`; the task must stop
 instead of using a generic fallback when the skill is unavailable.
 `CodexApplicationDraftClient` only reads local Markdown. The deterministic publisher
 validates the selected drafts, converts selected `cv.md` and `cover-letter.md` files,

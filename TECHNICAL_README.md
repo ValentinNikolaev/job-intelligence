@@ -460,14 +460,14 @@ one vacancy directory; research, evidence mappings, risks, or prose from one vac
 must never be reused for another.
 
 After the CV and company research are final, the prompt invokes `$write-cover-letter`
-from the highest installed version of `agent-plugins@valentin-agent-plugins`. The skill maps priority
+from the highest installed version of `writing-and-career@valentin-agent-plugins`. The skill maps priority
 requirements to verified evidence, selects two complementary examples, grounds company
 motivation in current sources, and runs a final claim ledger. Only the finished letter
 goes to `cover-letter.md`; research sources and unresolved confirmation items stay in
 `analysis.md`. There is no generic or legacy inline fallback.
 
 Install or refresh the configured personal plugin with
-`codex plugin add agent-plugins@valentin-agent-plugins`, then start a new Codex task so
+`codex plugin add writing-and-career@valentin-agent-plugins`, then start a new Codex task so
 the bundled skill is loaded. Preparation must stop clearly if `$write-cover-letter` is
 not available in that task.
 

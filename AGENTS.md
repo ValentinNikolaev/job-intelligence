@@ -96,7 +96,7 @@ a selected project workflow profile.
   explicitly requests exactly one document, generate, validate, and publish only that
   document with `--document`; preserve any other existing application artifacts.
 - For every prepared cover letter, invoke `$write-cover-letter` from the highest
-  installed version of `agent-plugins@valentin-agent-plugins` available in the active
+  installed version of `writing-and-career@valentin-agent-plugins` available in the active
   Codex task. If that skill is unavailable, stop before drafting; never fall back to
   the retired inline cover-letter logic.
 - Before publication, every Codex draft must satisfy the versioned application-quality
