@@ -2,9 +2,9 @@
 
 # Vacancy Catalog
 
-Total vacancies: 63
+Total vacancies: 64
 
-- Found: 19
+- Found: 20
 - Applied: 40
 - Interview: 4
 
@@ -12,6 +12,7 @@ Total vacancies: 63
 
 | Date | Company | Vacancy | Location | Source | Status | Changed | External | Company research | CV | Cover letter | Analysis | Interview |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|
+| 2026-12-01 | [Welyk](../registry/jobs/20261201_welyk_c225dd7e475a469a901d62e72fba534b/) | [Senior Backend Developer (Go e Python) \| Laura](../registry/jobs/20261201_welyk_c225dd7e475a469a901d62e72fba534b/job.md) | Italy | Linkedin | Found | 2026-12-01 | [Linkedin](https://www.linkedin.com/jobs/view/4496335300/) | — | — | — | — | — |
 | 2026-12-01 | [Sezzle](../registry/jobs/20261201_sezzle_45db241ce91843eb8c4c657d7fa5c7f9/) | [Principal Infrastructure Engineer](../registry/jobs/20261201_sezzle_45db241ce91843eb8c4c657d7fa5c7f9/job.md) | Anywhere in the World, 🇹🇷 Türkiye | Weworkremotely | Found | 2026-12-01 | [Weworkremotely](https://weworkremotely.com/remote-jobs/sezzle-principal-infrastructure-engineer) | — | — | — | — | — |
 | 2026-12-01 | [Zerion](../registry/jobs/20261201_zerion_c4c4aaa2d27c48c0bf9fb3eb8b4ab97a/) | [Senior Backend Engineer](../registry/jobs/20261201_zerion_c4c4aaa2d27c48c0bf9fb3eb8b4ab97a/job.md) | Portugal | Jobicy | Found | 2026-12-01 | [Jobicy](https://jobicy.com/jobs/165197-senior-backend-engineer-17) | — | — | — | — | — |
 | 2026-12-01 | [GitLab](../registry/jobs/20261201_gitlab_eca3978c4b754b578930430ddb5c1540/) | [Backend Engineer (Go), Primitives: Workflow Engine](../registry/jobs/20261201_gitlab_eca3978c4b754b578930430ddb5c1540/job.md) | UK | Jobicy | Found | 2026-12-01 | [Jobicy](https://jobicy.com/jobs/165300-backend-engineer-go-primitives-workflow-engine) | — | — | — | — | — |
