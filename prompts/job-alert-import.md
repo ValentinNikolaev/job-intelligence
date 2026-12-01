@@ -162,6 +162,23 @@ scope and do not claim a complete posting or perform match analysis automaticall
 
 ## Finish
 
+Before declaring a run complete, reconcile every Go/Golang/PHP card found in the
+searched, authenticated messages, including open cards carried forward from
+earlier unfinished runs regardless of email age. Keep a task-owned ledger under
+`.codex-work/job-alerts/` with message ID, stable posting ID when available, and
+one disposition. For an unsupported tracking URL, record its host/path shape
+without personal query parameters. The dispositions are:
+imported or already present; excluded with the exact evidenced reason; or pending
+with the missing check. Reuse earlier verified evidence, but recheck facts that can
+change, such as posting availability. An empty collector batch does not close a
+pending card. Check the ledger against the complete Gmail search results before
+the final report; never infer completion from collector success or a published
+catalog alone. Record pending cards in the automation checkpoint and keep the
+chat open. If a link is definitively unsupported or the posting remains gated,
+record that terminal limitation and report it without inventing a vacancy. Only
+request chat archiving after the ledger has no pending cards and all required
+validation and publication steps have succeeded.
+
 Use the vacancy-catalog skill and regenerate the catalog in a separate process
 with `python run.py catalog --env <primary-sources-.env>`. Publish any real changed
 project files only through the reviewed finalizer in the isolated worktree. Never
