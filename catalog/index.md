@@ -2,9 +2,9 @@
 
 # Vacancy Catalog
 
-Total vacancies: 64
+Total vacancies: 67
 
-- Found: 21
+- Found: 24
 - Applied: 40
 - Interview: 3
 
@@ -12,6 +12,9 @@ Total vacancies: 64
 
 | Date | Company | Vacancy | Location | Source | Status | Changed | External | Company research | CV | Cover letter | Analysis | Interview |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|
+| 2026-12-02 | [MOJAM](../registry/jobs/20261202_mojam_2b0b2d982c0949719ad3da45626c9b93/) | [SENIOR PHP ENGINEER](../registry/jobs/20261202_mojam_2b0b2d982c0949719ad3da45626c9b93/job.md) | Poland | Linkedin | Found | 2026-12-02 | [Linkedin](https://www.linkedin.com/jobs/view/4497050851/) | — | — | — | — | — |
+| 2026-12-02 | [Grafton Recruitment](../registry/jobs/20261202_grafton-recrui_250290c79d2e4e79b0a8c1d16f60b4cc/) | [Senior Backend Developer Go](../registry/jobs/20261202_grafton-recrui_250290c79d2e4e79b0a8c1d16f60b4cc/job.md) | Milan, Lombardy, Italy | Linkedin | Found | 2026-12-02 | [Linkedin](https://www.linkedin.com/jobs/view/4494836183/) | — | — | — | — | — |
+| 2026-12-02 | [Qonto](../registry/jobs/20261202_qonto_04ddd5d1f3fc4d06bd51ca64bd969d88/) | [Senior Full-Stack Engineer (Go, React)](../registry/jobs/20261202_qonto_04ddd5d1f3fc4d06bd51ca64bd969d88/job.md) | Milan, Lombardy, Italy | Linkedin | Found | 2026-12-02 | [Linkedin](https://www.linkedin.com/jobs/view/4496673274/) | — | — | — | — | — |
 | 2026-12-02 | [Viamo](../registry/jobs/20261202_viamo_98579a56c0a04b5fa2f771eb61576a8d/) | [Senior Full Stack Engineer](../registry/jobs/20261202_viamo_98579a56c0a04b5fa2f771eb61576a8d/job.md) | Canada Only | Weworkremotely | Found | 2026-12-02 | [Weworkremotely](https://weworkremotely.com/remote-jobs/viamo-senior-full-stack-engineer) | — | — | — | — | — |
 | 2026-12-02 | [GitLab](../registry/jobs/20261202_gitlab_8755968a84124ac09537ff9fbed68796/) | [Backend Engineer (Go), Primitives: Workflow Engine](../registry/jobs/20261202_gitlab_8755968a84124ac09537ff9fbed68796/job.md) | Anywhere in the World, 🇬🇧 United Kingdom of Great Britain and Northern Ireland | Weworkremotely | Found | 2026-12-02 | [Weworkremotely](https://weworkremotely.com/remote-jobs/gitlab-backend-engineer-go-primitives-workflow-engine) | — | — | — | — | — |
 | 2026-12-02 | [saas.group](../registry/jobs/20261202_saas-group_95fc29564cf944c784667855d7a8c2ef/) | [Senior Software Engineer](../registry/jobs/20261202_saas-group_95fc29564cf944c784667855d7a8c2ef/job.md) | Albania, Andorra, Austria, Belarus, Belgium, Bosnia and Herzegovina, Bulgaria, Croatia, Cyprus, Czechia, Denmark, Estonia, Faroe Islands, Finland, France, Germany, Gibraltar, Greece, Guernsey, Holy See (Vatican City State), Hungary, Iceland, Ireland, Isle of Man, Italy, Jersey, Kosovo, Latvia, Liechtenstein, Lithuania, Luxembourg, Malta, Moldova, Monaco, Montenegro, Netherlands, North Macedonia, Norway, Poland, Portugal, Romania, San Marino, Serbia, Slovakia, Slovenia, Spain, Svalbard and Jan Mayen, Sweden, Switzerland, Ukraine, United Kingdom, Åland Islands | Himalayas | Found | 2026-12-02 | [Himalayas](https://himalayas.app/companies/saas-group/jobs/senior-software-engineer-7196226591?utm_source=api) | — | — | — | — | — |
