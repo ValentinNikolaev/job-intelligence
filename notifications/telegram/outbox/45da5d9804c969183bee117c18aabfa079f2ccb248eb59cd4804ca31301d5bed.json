@@ -1,0 +1,105 @@
+{
+  "channel": "telegram",
+  "created_at": "2026-12-02T18:52:42Z",
+  "initiator": "job-intelligence-batch-vacancy-analysis",
+  "items": [
+    {
+      "company": "Wooxy",
+      "country_codes": [
+        "EE"
+      ],
+      "directory": "20261201_wooxy_2a52aa71b77f4acb8c9e4309102b6dc5",
+      "score": 78,
+      "title": "Backend Software Developer (PHP / Go)",
+      "url": "https://www.linkedin.com/jobs/view/4495894329/",
+      "vacancy_id": "2a52aa71-b77f-4acb-8c9e-4309102b6dc5"
+    },
+    {
+      "company": "Cin7",
+      "country_codes": [
+        "PL"
+      ],
+      "directory": "20261126_cin7_81aa5ac0e58a4fce8d0a0d3174972ac7",
+      "score": 76,
+      "title": "Senior PHP/Python Developer",
+      "url": "https://www.linkedin.com/jobs/view/4494410499/",
+      "vacancy_id": "81aa5ac0-e58a-4fce-8d0a-0d3174972ac7"
+    },
+    {
+      "company": "GitLab",
+      "country_codes": [
+        "GB"
+      ],
+      "directory": "20261202_gitlab_8755968a84124ac09537ff9fbed68796",
+      "score": 84,
+      "title": "Backend Engineer (Go), Primitives: Workflow Engine",
+      "url": "https://weworkremotely.com/remote-jobs/gitlab-backend-engineer-go-primitives-workflow-engine",
+      "vacancy_id": "8755968a-8412-4ac0-9537-ff9fbed68796"
+    },
+    {
+      "company": "saas.group",
+      "country_codes": [
+        "AL",
+        "AD",
+        "AT",
+        "BY",
+        "BE",
+        "BA",
+        "BG",
+        "HR",
+        "CY",
+        "CZ",
+        "DK",
+        "EE",
+        "FO",
+        "FI",
+        "FR",
+        "DE",
+        "GI",
+        "GR",
+        "GG",
+        "VA",
+        "HU",
+        "IS",
+        "IE",
+        "IM",
+        "IT",
+        "JE",
+        "XK",
+        "LV",
+        "LI",
+        "LT",
+        "LU",
+        "MT",
+        "MD",
+        "MC",
+        "ME",
+        "NL",
+        "MK",
+        "NO",
+        "PL",
+        "PT",
+        "RO",
+        "SM",
+        "RS",
+        "SK",
+        "SI",
+        "ES",
+        "SJ",
+        "SE",
+        "CH",
+        "UA",
+        "GB",
+        "AX"
+      ],
+      "directory": "20261202_saas-group_95fc29564cf944c784667855d7a8c2ef",
+      "score": 86,
+      "title": "Senior Software Engineer",
+      "url": "https://himalayas.app/companies/saas-group/jobs/senior-software-engineer-7196226591?utm_source=api",
+      "vacancy_id": "95fc2956-4cf9-44c7-8466-7855d7a8c2ef"
+    }
+  ],
+  "minimum_score": 65,
+  "notification_id": "45da5d9804c969183bee117c18aabfa079f2ccb248eb59cd4804ca31301d5bed",
+  "schema_version": 2
+}
