@@ -1,0 +1,32 @@
+{
+  "channel": "telegram",
+  "created_at": "2026-12-03T20:45:16Z",
+  "initiator": "job-intelligence-batch-vacancy-analysis",
+  "items": [
+    {
+      "company": "Добробут Діджитал",
+      "country_codes": [
+        "UA"
+      ],
+      "directory": "20261203_добробут-діджи_f14e156eaa2c4cd8a4d1f86f7922d053",
+      "score": 78,
+      "title": "Backend Developer",
+      "url": "https://jobs.dou.ua/companies/dobrobut-didzhital/vacancies/381743/",
+      "vacancy_id": "f14e156e-aa2c-4cd8-a4d1-f86f7922d053"
+    },
+    {
+      "company": "Razom",
+      "country_codes": [
+        "UA"
+      ],
+      "directory": "20261203_razom_a2ba227a653d42d887567eadb4575681",
+      "score": 84,
+      "title": "Senior Backend Developer (Go) / Staff Engineer / AI Infrastructure / Agentic Systems",
+      "url": "https://jobs.dou.ua/companies/razom/vacancies/381755/",
+      "vacancy_id": "a2ba227a-653d-42d8-8756-7eadb4575681"
+    }
+  ],
+  "minimum_score": 65,
+  "notification_id": "c2967d2811b4d7b9cb7d29a86f69b0a322b7ea623f4bf2abbc1cfc90c0999f04",
+  "schema_version": 2
+}
