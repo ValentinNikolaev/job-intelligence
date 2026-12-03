@@ -2,9 +2,9 @@
 
 # Vacancy Catalog
 
-Total vacancies: 63
+Total vacancies: 66
 
-- Found: 21
+- Found: 24
 - Applied: 39
 - Interview: 3
 
@@ -12,6 +12,9 @@ Total vacancies: 63
 
 | Date | Company | Vacancy | Location | Source | Status | Changed | External | Company research | CV | Cover letter | Analysis | Interview |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|
+| 2026-12-03 | [Добробут Діджитал](../registry/jobs/20261203_%D0%B4%D0%BE%D0%B1%D1%80%D0%BE%D0%B1%D1%83%D1%82-%D0%B4%D1%96%D0%B4%D0%B6%D0%B8_f14e156eaa2c4cd8a4d1f86f7922d053/) | [Backend Developer](../registry/jobs/20261203_%D0%B4%D0%BE%D0%B1%D1%80%D0%BE%D0%B1%D1%83%D1%82-%D0%B4%D1%96%D0%B4%D0%B6%D0%B8_f14e156eaa2c4cd8a4d1f86f7922d053/job.md) | віддалено | Dou | Found | 2026-12-03 | [Dou](https://jobs.dou.ua/companies/dobrobut-didzhital/vacancies/381743/) | [Open](../registry/jobs/20261203_%D0%B4%D0%BE%D0%B1%D1%80%D0%BE%D0%B1%D1%83%D1%82-%D0%B4%D1%96%D0%B4%D0%B6%D0%B8_f14e156eaa2c4cd8a4d1f86f7922d053/company.md) | — | — | — | — |
+| 2026-12-03 | [ConveyThis](../registry/jobs/20261203_conveythis_e7a8b6b8c4c5466fa5d88961a3d4d75b/) | [AI Marketing Engineer (PHP / Laravel, Astro)](../registry/jobs/20261203_conveythis_e7a8b6b8c4c5466fa5d88961a3d4d75b/job.md) | віддалено | Dou | Found | 2026-12-03 | [Dou](https://jobs.dou.ua/companies/conveythis/vacancies/381790/) | [Open](../registry/jobs/20261203_conveythis_e7a8b6b8c4c5466fa5d88961a3d4d75b/company.md) | — | — | — | — |
+| 2026-12-03 | [Razom](../registry/jobs/20261203_razom_a2ba227a653d42d887567eadb4575681/) | [Senior Backend Developer (Go) / Staff Engineer / AI Infrastructure / Agentic Systems](../registry/jobs/20261203_razom_a2ba227a653d42d887567eadb4575681/job.md) | віддалено | Dou | Found | 2026-12-03 | [Dou](https://jobs.dou.ua/companies/razom/vacancies/381755/) | [Open](../registry/jobs/20261203_razom_a2ba227a653d42d887567eadb4575681/company.md) | — | — | — | — |
 | 2026-12-02 | [MOJAM](../registry/jobs/20261202_mojam_2b0b2d982c0949719ad3da45626c9b93/) | [SENIOR PHP ENGINEER](../registry/jobs/20261202_mojam_2b0b2d982c0949719ad3da45626c9b93/job.md) | Poland | Linkedin | Found | 2026-12-02 | [Linkedin](https://www.linkedin.com/jobs/view/4497050851/) | — | — | — | — | — |
 | 2026-12-02 | [Grafton Recruitment](../registry/jobs/20261202_grafton-recrui_250290c79d2e4e79b0a8c1d16f60b4cc/) | [Senior Backend Developer Go](../registry/jobs/20261202_grafton-recrui_250290c79d2e4e79b0a8c1d16f60b4cc/job.md) | Milan, Lombardy, Italy | Linkedin | Found | 2026-12-02 | [Linkedin](https://www.linkedin.com/jobs/view/4494836183/) | — | — | — | — | — |
 | 2026-12-02 | [Qonto](../registry/jobs/20261202_qonto_04ddd5d1f3fc4d06bd51ca64bd969d88/) | [Senior Full-Stack Engineer (Go, React)](../registry/jobs/20261202_qonto_04ddd5d1f3fc4d06bd51ca64bd969d88/job.md) | Milan, Lombardy, Italy | Linkedin | Found | 2026-12-02 | [Linkedin](https://www.linkedin.com/jobs/view/4496673274/) | — | — | — | — | — |
