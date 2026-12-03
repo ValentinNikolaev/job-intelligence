@@ -31,6 +31,10 @@ model_profiles:
     model: gpt-6.1-terra
     reasoning: medium
     model_label: codex:gpt-6.1-terra:medium
+  sol62_medium:
+    model: gpt-6.2-sol
+    reasoning: medium
+    model_label: codex:gpt-6.2-sol:medium
 workflows:
   analyze:
     default_profile: luna_medium
@@ -38,7 +42,7 @@ workflows:
     purpose: High-volume vacancy scoring and initial selection.
   prepare:
     default_profile: terra61_medium
-    allowed_profiles: [terra_medium, terra_high, luna_medium, sol_medium, sol61_high, terra61_medium]
+    allowed_profiles: [terra_medium, terra_high, luna_medium, sol_medium, sol61_high, terra61_medium, sol62_medium]
     purpose: >
       Application package workflow for one to ten vacancies explicitly selected
       by the user through vacancy IDs or registry directories. Keep every package
