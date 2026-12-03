@@ -28,6 +28,12 @@ def _text(value: Any, label: str) -> str:
     return value.strip()
 
 
+def validate_email_subject(value: Any) -> None:
+    subject = _text(value, 'application email subject')
+    if value != subject or subject.splitlines() != [subject]:
+        raise ValueError('application email subject must be one trimmed line')
+
+
 def validate_role_inventory(audit: Mapping, markdown: str, root: Path, *, reference_date: date | None = None, context: PreparationContext | None = None) -> list:
     rows = audit.get('role_coverage')
     if not isinstance(rows, list) or not rows:
@@ -265,6 +271,7 @@ def validate_letter_delivery(letter: Mapping, review: Mapping, markdown: str, *,
     elif channel == 'email':
         if route.get('email_only') is not True or letter.get('channel') != 'email':
             raise ValueError('email letters require an email-only application route')
+        validate_email_subject(route.get('subject'))
         language = _text(route.get('company_language'), 'company language')
         _text(route.get('language_evidence'), 'company language evidence')
         if language.casefold() != review['voice']['language'].casefold():

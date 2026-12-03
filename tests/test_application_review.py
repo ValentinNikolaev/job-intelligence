@@ -157,9 +157,35 @@ class ApplicationReviewTests(unittest.TestCase):
         receipt = _validate_v2_grounding(quality, package, draft, root, 'Build Go services.')
         self.assertEqual(1, len(receipt['application_review']['letter_review']['narrated_examples']))
         quality['cover_letter']['channel'] = 'email'
-        quality['cover_letter']['application_route'] = dict(channel='email', email_only=True, source_url='https://example.test/apply', checked_on='2026-10-27', evidence='Apply by email only', company_language='English', language_evidence='English vacancy instructions')
+        subject = 'Application for Backend Engineer'
+        route = quality['cover_letter']['application_route'] = dict(
+            channel='email', email_only=True, source_url='https://example.test/apply',
+            checked_on='2026-10-27', evidence='Apply by email only',
+            company_language='English', language_evidence='English vacancy instructions',
+            subject=subject)
         quality['cover_letter']['editorial_review']['basis_sha256'] = review_digest(letter_basis(quality))
-        validate_letter_review(quality, package['cover_letter_markdown'], draft, root, ledger)
+        result = validate_letter_review(quality, package['cover_letter_markdown'], draft, root, ledger)
+        self.assertEqual(subject, result['application_route']['subject'])
+        route['subject'] = 'Application for Senior Backend Engineer'
+        with self.assertRaisesRegex(ValueError, 'review is stale'):
+            validate_letter_review(quality, package['cover_letter_markdown'], draft, root, ledger)
+
+    def test_application_email_requires_one_nonempty_subject_line(self):
+        _, _, quality, package, _ = self.letter_fixture()
+        letter = quality['cover_letter']
+        letter['channel'] = 'email'
+        route = letter['application_route']
+        route.update(channel='email', email_only=True, company_language='English',
+                     language_evidence='English vacancy instructions')
+        review = letter['editorial_review']
+        for invalid in (None, '', '  ', 'Subject\nSecond line', 'Subject\n', ['Subject']):
+            with self.subTest(subject=invalid):
+                if invalid is None:
+                    route.pop('subject', None)
+                else:
+                    route['subject'] = invalid
+                with self.assertRaisesRegex(ValueError, 'application email subject'):
+                    validate_letter_delivery(letter, review, package['cover_letter_markdown'])
 
     def test_letter_delivery_fails_closed_for_missing_stale_or_low_reviews(self):
         for mutation, error in [('optional', 'mandatory'), ('email_language', 'company language'),
@@ -174,7 +200,8 @@ class ApplicationReviewTests(unittest.TestCase):
                 elif mutation == 'email_language':
                     letter['channel'] = 'email'
                     letter['application_route'].update(channel='email', email_only=True,
-                        company_language='Italian', language_evidence='Italian vacancy')
+                        company_language='Italian', language_evidence='Italian vacancy',
+                        subject='Candidatura per Backend Engineer')
                 elif mutation == 'humanizer':
                     review.pop('humanizer')
                 elif mutation == 'detector':

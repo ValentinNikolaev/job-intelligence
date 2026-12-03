@@ -1827,10 +1827,13 @@ def _package_is_current(
                 if _content_version(markdown.strip() + "\n") != receipt.get("sha256"):
                     return False
                 if name == 'cover-letter' and expected_versions.get('quality_contract_version') == 3:
-                    from .application_review import document_digest, validate_voice_review
+                    from .application_review import document_digest, validate_email_subject, validate_voice_review
                     review = quality.get('grounding', {}).get('application_review', {}).get('letter_review')
                     if not isinstance(review, Mapping) or review.get('document_sha256') != document_digest(markdown):
                         return False
+                    route = review.get('application_route', {})
+                    if isinstance(route, Mapping) and route.get('channel') == 'email':
+                        validate_email_subject(route.get('subject'))
                     validate_voice_review(review, root, context=context)
                 if name in {"cv", "cover-letter"}:
                     from .document_quality import file_sha256

@@ -189,12 +189,14 @@ not a generation trigger; an unknown form requirement remains unknown until chec
 Fill only required fields when helping with an apply form.
 
 Generate `cover-letter.md` only when the apply form requires it, or when email is
-the only application channel. For email-only applications, drafting the email body
-is mandatory and uses the company's language, established by its vacancy/application
+the only application channel. For email-only applications, draft both the subject
+and body in the company's language, established by its vacancy or application
 instructions. Ask a focused question if those sources conflict or leave the language
-unknown. Do not infer language from headquarters. Record `cover_letter.channel: email`,
-subject and intended CV attachment; drafting never authorizes sending. A form-required
-letter uses `channel: attachment` for validation even when pasted into a text field.
+unknown. Use any subject specified by the employer. Otherwise write one concise line
+identifying the role, using its advertised title and any requested reference. Record
+`cover_letter.channel: email` and the intended CV attachment. A form-required letter
+uses `channel: attachment` for validation even when pasted into a text field. Drafting
+never authorizes sending.
 
 The default three-document draft is validated and published without `--document`.
 Any required letter is a separate, vacancy-specific `--document cover-letter` pass,
@@ -214,7 +216,12 @@ Review the exact final text after any edit; do not reroll an unchanged version.
 Record `application_route` under `cover_letter`: `channel` (`form` or `email`),
 `source_url`, `checked_on` (ISO date), `evidence` (actual route wording), and
 `letter_required: true` for a form or `email_only: true` for email. Email also records
-`company_language` and `language_evidence`; the reviewed letter language must match.
+`company_language`, `language_evidence` and `subject`. Record the exact, nonempty subject
+as one plain-text line in `quality.yaml` at `cover_letter.application_route.subject`.
+Keep the subject separate from the body in `cover-letter.md`. Include it alongside the
+body in the final review. The route is part of the review basis, so a change to the
+subject invalidates that basis. The manifest retains the subject in the letter's
+reviewed application route. A missing subject blocks validation for email.
 
 In `cover_letter.editorial_review`, record `humanizer` and `ai_detection` receipts
 with actual `skill`, installed `version`, `reviewer`, final `document_sha256` and

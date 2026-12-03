@@ -293,6 +293,8 @@ explicit single-document request, use the full-package flow below.
     posting is no longer reachable, preserve the recorded direct URL and label it as
     unavailable instead of silently omitting it. For every selected vacancy that was
     skipped or failed, say explicitly that no package was produced and give the reason.
+    For an email application, include the exact reviewed subject next to the body
+    and CV links. Read it from the letter's reviewed application route in the manifest.
     Do not report only a shared parent directory, catalog link, commit link, list of
     artifact filenames, or vacancy ID: the source URL and per-vacancy package directory
     links are mandatory handoff information.
