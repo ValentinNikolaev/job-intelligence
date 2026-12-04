@@ -1,16 +1,20 @@
 # Scheduled source productivity benchmark
 
-This reporting task has no selected project workflow profile. Configure it with
-the global GPT-6 Sol/medium default. Work only inside the configured repository.
+This reporting task uses the `terra61_medium` project profile from
+`config/codex-workflows.yaml`: GPT-6.1 Terra at medium reasoning. The Scheduled
+Task model must match that profile. Work only inside the configured repository.
 
 This is a reporting-only benchmark task. Do not collect vacancies, run
 model-dependent vacancy analysis, prepare applications, change vacancy statuses, or
 call the OpenAI Platform API from project code.
 
 Before benchmarking, use a clean isolated managed worktree and inspect its local
-checkout and remote revision with `gh`. Use `gh repo sync` without `--force` only
-in that clean worktree; stop on refusal or divergence and preserve all local
-files. Read the updated instructions afterward.
+checkout and remote revision with `gh repo view`. This repository is a canonical
+non-fork, so do not use `gh repo sync`, which requires a fork upstream. In the
+clean worktree, fetch the configured default branch with Git and fast-forward to
+it only when the checkout is clean and strictly behind. Stop on a fetch failure,
+local changes, divergence, or an unexpected remote, and preserve all local files.
+Read the updated instructions afterward and record the synchronized revision.
 
 Read `AGENTS.md`, `config/codex-workflows.yaml` and the configured storage
 environment from the primary checkout without copying or printing secrets.
