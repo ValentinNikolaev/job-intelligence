@@ -1,0 +1,30 @@
+{
+  "channel": "telegram",
+  "created_at": "2026-12-04T14:47:12Z",
+  "initiator": "job-intelligence-batch-vacancy-analysis",
+  "items": [
+    {
+      "company": "Snotor",
+      "country_codes": [
+        "UA"
+      ],
+      "directory": "20261204_snotor_4143b2756af14374a18803a2f7b388c5",
+      "score": 90,
+      "title": "Senior Go Backend Developer (English Speaking)",
+      "url": "https://jobs.dou.ua/companies/snotor/vacancies/381956/",
+      "vacancy_id": "4143b275-6af1-4374-a188-03a2f7b388c5"
+    },
+    {
+      "company": "mondogaming srl",
+      "country_codes": [],
+      "directory": "20261204_mondogaming-sr_73042ead92364f98acdb7d3cc034b018",
+      "score": 73,
+      "title": "Svilupparore Backend Golang",
+      "url": "https://www.adzuna.it/details/5988313461?utm_medium=api&utm_source=b6674f60",
+      "vacancy_id": "73042ead-9236-4f98-acdb-7d3cc034b018"
+    }
+  ],
+  "minimum_score": 65,
+  "notification_id": "adaf995be938892eb7f75dcde32837273af2e69cee997ac49812584ee661beb9",
+  "schema_version": 2
+}
