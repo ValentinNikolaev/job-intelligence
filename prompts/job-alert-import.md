@@ -179,6 +179,14 @@ record that terminal limitation and report it without inventing a vacancy. Only
 request chat archiving after the ledger has no pending cards and all required
 validation and publication steps have succeeded.
 
+If a blocking condition clears during the run, resume the affected cards from
+the ledger in that same run. Verify their current evidence, complete collection,
+deduplication and the final checks before reporting success. Do not leave an
+eligible card pending merely because an earlier check failed. When two alert
+cards have different source IDs but point to the same verified employer posting,
+import one card and record the other as an evidenced duplicate in the ledger;
+do not create a second vacancy just to close the ledger.
+
 Use the vacancy-catalog skill and regenerate the catalog in a separate process
 with `python run.py catalog --env <primary-sources-.env>`. Publish any real changed
 project files only through the reviewed finalizer in the isolated worktree. Never

@@ -2,9 +2,9 @@
 
 # Vacancy Catalog
 
-Total vacancies: 66
+Total vacancies: 67
 
-- Found: 24
+- Found: 25
 - Applied: 39
 - Interview: 3
 
@@ -12,6 +12,7 @@ Total vacancies: 66
 
 | Date | Company | Vacancy | Location | Source | Status | Changed | External | Company research | CV | Cover letter | Analysis | Interview |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|
+| 2026-12-04 | [Mavriq](../registry/jobs/20261204_mavriq_7fb18aebc3f44059b7481a59e9690399/) | [Software Engineer (PHP)](../registry/jobs/20261204_mavriq_7fb18aebc3f44059b7481a59e9690399/job.md) | Pisa, Tuscany, Italy | Linkedin | Found | 2026-12-04 | [Linkedin](https://www.linkedin.com/jobs/view/4497674097/) | — | — | — | — | — |
 | 2026-12-04 | [Docker](../registry/jobs/20261204_docker_111cb3b8f8ea40a1b1a353bcab931b76/) | [Senior Security Engineer, Detection and Response](../registry/jobs/20261204_docker_111cb3b8f8ea40a1b1a353bcab931b76/job.md) | UK Only | Weworkremotely | Found | 2026-12-04 | [Weworkremotely](https://weworkremotely.com/remote-jobs/docker-senior-security-engineer-detection-and-response) | — | — | — | — | — |
 | 2026-12-04 | [Alpaca](../registry/jobs/20261204_alpaca_a29f8698e035497c9e3639a7720b973b/) | [Senior Full Stack Engineer](../registry/jobs/20261204_alpaca_a29f8698e035497c9e3639a7720b973b/job.md) | Afghanistan, Albania, Algeria, Andorra, Angola, Antarctica, Armenia, Austria, Azerbaijan, Bahrain, Belarus, Belgium, Benin, Bosnia and Herzegovina, Botswana, Bouvet Island, Bulgaria, Burkina Faso, Burundi, Cabo Verde, Cameroon, Central African Republic, Chad, Comoros, Congo, Congo, The Democratic Republic of the, Cook Islands, Croatia, Curaçao, Cyprus, Czechia, Côte d'Ivoire, Denmark, Djibouti, Egypt, Equatorial Guinea, Eritrea, Estonia, Eswatini, Ethiopia, Faroe Islands, Finland, France, French Guiana, French Southern Territories, Gabon, Gambia, Georgia, Germany, Ghana, Gibraltar, Greece, Greenland, Guadeloupe, Guernsey, Guinea, Guinea-Bissau, Heard Island and McDonald Islands, Holy See (Vatican City State), Hungary, Iceland, Iran, Iraq, Ireland, Isle of Man, Israel, Italy, Jersey, Jordan, Kazakhstan, Kenya, Kosovo, Kuwait, Kyrgyzstan, Latvia, Lebanon, Lesotho, Liberia, Libya, Liechtenstein, Lithuania, Luxembourg, Madagascar, Malawi, Mali, Malta, Martinique, Mauritania, Mauritius, Mayotte, Moldova, Monaco, Montenegro, Morocco, Mozambique, Namibia, Netherlands, Niger, Nigeria, North Macedonia, Norway, Oman, Palestine, State of, Poland, Portugal, Qatar, Romania, Rwanda, Réunion, Saint Barthélemy, Saint Helena, Ascension and Tristan da Cunha, Saint Martin (French part), Saint Pierre and Miquelon, San Marino, Sao Tome and Principe, Saudi Arabia, Senegal, Serbia, Seychelles, Sierra Leone, Sint Maarten (Dutch part), Slovakia, Slovenia, Somalia, South Africa, South Sudan, Spain, Sudan, Svalbard and Jan Mayen, Sweden, Switzerland, Syrian Arab Republic, Tajikistan, Tanzania, Togo, Tunisia, Turkey, Turkmenistan, Uganda, Ukraine, United Arab Emirates, United Kingdom, Uzbekistan, Western Sahara, Yemen, Zambia, Zimbabwe, Åland Islands | Himalayas | Found | 2026-12-04 | [Himalayas](https://himalayas.app/companies/alpaca/jobs/senior-full-stack-engineer?utm_source=api) | — | — | — | — | — |
 | 2026-12-04 | [Snotor](../registry/jobs/20261204_snotor_4143b2756af14374a18803a2f7b388c5/) | [Senior Go Backend Developer (English Speaking)](../registry/jobs/20261204_snotor_4143b2756af14374a18803a2f7b388c5/job.md) | віддалено | Dou | Found | 2026-12-04 | [Dou](https://jobs.dou.ua/companies/snotor/vacancies/381956/) | [Open](../registry/jobs/20261204_snotor_4143b2756af14374a18803a2f7b388c5/company.md) | — | — | — | — |
