@@ -187,6 +187,14 @@ cards have different source IDs but point to the same verified employer posting,
 import one card and record the other as an evidenced duplicate in the ledger;
 do not create a second vacancy just to close the ledger.
 
+After confirming an eligible card, stage and run its collector before investigating
+other cards or editing this workflow. Record its collector result in the ledger
+immediately. A pending card is a checkpoint, not a stopping point: continue the
+remaining import, catalog and validation steps while they are possible. If a
+run must stop with pending cards, record the exact next command or check and
+the reason it could not be completed; do not describe an unfinished run as a
+successful no-op.
+
 Use the vacancy-catalog skill and regenerate the catalog in a separate process
 with `python run.py catalog --env <primary-sources-.env>`. Publish any real changed
 project files only through the reviewed finalizer in the isolated worktree. Never
