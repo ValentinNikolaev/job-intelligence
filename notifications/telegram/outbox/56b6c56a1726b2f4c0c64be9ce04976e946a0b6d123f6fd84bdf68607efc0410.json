@@ -1,0 +1,32 @@
+{
+  "channel": "telegram",
+  "created_at": "2026-12-05T18:57:24Z",
+  "initiator": "job-intelligence-batch-vacancy-analysis",
+  "items": [
+    {
+      "company": "GitLab",
+      "country_codes": [
+        "CA"
+      ],
+      "directory": "20261205_gitlab_8529e40821194b81aa334d5a2db46fbf",
+      "score": 85,
+      "title": "Backend Engineer, Source Code: Repository Services (Ruby)",
+      "url": "https://weworkremotely.com/remote-jobs/gitlab-backend-engineer-source-code-repository-services-ruby?utm_source=rss&utm_medium=feed&utm_campaign=remote-back-end-programming-jobs",
+      "vacancy_id": "8529e408-2119-4b81-aa33-4d5a2db46fbf"
+    },
+    {
+      "company": "GitLab",
+      "country_codes": [
+        "GB"
+      ],
+      "directory": "20261202_gitlab_8755968a84124ac09537ff9fbed68796",
+      "score": 90,
+      "title": "Backend Engineer (Go), Primitives: Workflow Engine",
+      "url": "https://weworkremotely.com/remote-jobs/gitlab-backend-engineer-go-primitives-workflow-engine?utm_source=rss&utm_medium=feed&utm_campaign=remote-back-end-programming-jobs",
+      "vacancy_id": "8755968a-8412-4ac0-9537-ff9fbed68796"
+    }
+  ],
+  "minimum_score": 65,
+  "notification_id": "56b6c56a1726b2f4c0c64be9ce04976e946a0b6d123f6fd84bdf68607efc0410",
+  "schema_version": 2
+}
