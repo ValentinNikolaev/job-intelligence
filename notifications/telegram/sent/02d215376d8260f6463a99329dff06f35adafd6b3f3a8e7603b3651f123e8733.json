@@ -1,6 +1,11 @@
 {
   "channel": "telegram",
   "created_at": "2026-12-05T00:50:28Z",
+  "delivered_at": "2026-12-05T00:52:51Z",
+  "delivered_vacancy_ids": [
+    "8529e408-2119-4b81-aa33-4d5a2db46fbf"
+  ],
+  "delivery_status": "sent",
   "initiator": "job-intelligence-batch-vacancy-analysis",
   "items": [
     {
@@ -17,5 +22,6 @@
   ],
   "minimum_score": 65,
   "notification_id": "02d215376d8260f6463a99329dff06f35adafd6b3f3a8e7603b3651f123e8733",
-  "schema_version": 2
+  "schema_version": 2,
+  "telegram_message_id": 374
 }
