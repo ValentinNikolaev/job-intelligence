@@ -1,0 +1,21 @@
+{
+  "channel": "telegram",
+  "created_at": "2026-12-05T00:50:28Z",
+  "initiator": "job-intelligence-batch-vacancy-analysis",
+  "items": [
+    {
+      "company": "GitLab",
+      "country_codes": [
+        "CA"
+      ],
+      "directory": "20261205_gitlab_8529e40821194b81aa334d5a2db46fbf",
+      "score": 85,
+      "title": "Backend Engineer, Source Code: Repository Services (Ruby)",
+      "url": "https://weworkremotely.com/remote-jobs/gitlab-backend-engineer-source-code-repository-services-ruby",
+      "vacancy_id": "8529e408-2119-4b81-aa33-4d5a2db46fbf"
+    }
+  ],
+  "minimum_score": 65,
+  "notification_id": "02d215376d8260f6463a99329dff06f35adafd6b3f3a8e7603b3651f123e8733",
+  "schema_version": 2
+}
