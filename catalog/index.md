@@ -2,9 +2,9 @@
 
 # Vacancy Catalog
 
-Total vacancies: 64
+Total vacancies: 69
 
-- Found: 23
+- Found: 28
 - Applied: 38
 - Interview: 3
 
@@ -12,7 +12,12 @@ Total vacancies: 64
 
 | Date | Company | Vacancy | Location | Source | Status | Changed | External | Company research | CV | Cover letter | Analysis | Interview |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|
-| 2026-12-05 | [Xperteez Technology](../registry/jobs/20261205_xperteez-techn_634c3a4b4fd0496892937bef930680ea/) | [Sr. Full-Stack Software Engineer, Remote- Contract](../registry/jobs/20261205_xperteez-techn_634c3a4b4fd0496892937bef930680ea/job.md) | Worldwide | Himalayas | Found | 2026-12-05 | [Himalayas](https://himalayas.app/companies/xperteez-technology/jobs/sr-full-stack-software-engineer-remote-contract-2758136902?utm_source=api) | — | — | — | — | — |
+| 2026-12-05 | [Sezzle](../registry/jobs/20261205_sezzle_8335ff88143e452cb7d98dd678bc1996/) | [Senior Payments Engineer — Acquiring & Payment Processing](../registry/jobs/20261205_sezzle_8335ff88143e452cb7d98dd678bc1996/job.md) | Anywhere in the World, 🇨🇱 Chile | Weworkremotely | Found | 2026-12-05 | [Weworkremotely](https://weworkremotely.com/remote-jobs/sezzle-senior-payments-engineer-acquiring-payment-processing?utm_source=rss&utm_medium=feed&utm_campaign=remote-back-end-programming-jobs) | — | — | — | — | — |
+| 2026-12-05 | [Sezzle](../registry/jobs/20261205_sezzle_3355fb13a8c04078af3b0757d140d92b/) | [Senior Payments Engineer — Acquiring & Payment Processing](../registry/jobs/20261205_sezzle_3355fb13a8c04078af3b0757d140d92b/job.md) | Anywhere in the World, 🇲🇽 Mexico | Weworkremotely | Found | 2026-12-05 | [Weworkremotely](https://weworkremotely.com/remote-jobs/sezzle-senior-payments-engineer-acquiring-payment-processing-1?utm_source=rss&utm_medium=feed&utm_campaign=remote-back-end-programming-jobs) | — | — | — | — | — |
+| 2026-12-05 | [Workato](../registry/jobs/20261205_workato_17305d96c0274d35ad7abde9d02758fd/) | [Senior Rust Developer](../registry/jobs/20261205_workato_17305d96c0274d35ad7abde9d02758fd/job.md) | Germany | Jobicy | Found | 2026-12-05 | [Jobicy](https://jobicy.com/jobs/167581-senior-rust-developer-2) | — | — | — | — | — |
+| 2026-12-05 | [Xperteez Technology](../registry/jobs/20261205_xperteez-techn_5378395aed6c48b394be77bf16b547be/) | [Senior Software Engineer, Remote - Contract](../registry/jobs/20261205_xperteez-techn_5378395aed6c48b394be77bf16b547be/job.md) | Worldwide | Himalayas | Found | 2026-12-05 | [Himalayas](https://himalayas.app/companies/xperteez-technology/jobs/senior-software-engineer-remote-contract-5064773955?utm_source=api) | — | — | — | — | — |
+| 2026-12-05 | [virtual7 GmbH](../registry/jobs/20261205_virtual7-gmbh_d72ac45a3a664685b96c208b09340830/) | [Senior Service Mesh Engineer – Linkerd & Multicluster (m/w/d)](../registry/jobs/20261205_virtual7-gmbh_d72ac45a3a664685b96c208b09340830/job.md) | Homeoffice | Arbeitnow | Found | 2026-12-05 | [Arbeitnow](https://www.arbeitnow.com/jobs/companies/virtual7-gmbh/remote-senior-service-mesh-engineer-linkerd-multicluster-bonn-113468) | — | — | — | — | — |
+| 2026-12-05 | [virtual7 GmbH](../registry/jobs/20261205_virtual7-gmbh_cd8921469ce14ebd97a79aeb2431ea1e/) | [Cloud DevSecOps Engineer – Software Supply Chain Security (m/w/d)](../registry/jobs/20261205_virtual7-gmbh_cd8921469ce14ebd97a79aeb2431ea1e/job.md) | Homeoffice | Arbeitnow | Found | 2026-12-05 | [Arbeitnow](https://www.arbeitnow.com/jobs/companies/virtual7-gmbh/remote-cloud-devsecops-engineer-software-supply-chain-security-bonn-293150) | — | — | — | — | — |
 | 2026-12-05 | [All4Bit](../registry/jobs/20261205_all4bit_df93a4749bb0416b9e34bf9c36c75185/) | [PHP Developer](../registry/jobs/20261205_all4bit_df93a4749bb0416b9e34bf9c36c75185/job.md) | Rome, Latium, Italy | Linkedin | Found | 2026-12-05 | [Linkedin](https://www.linkedin.com/jobs/view/4498210584/) | — | — | — | — | — |
 | 2026-12-05 | [GitLab](../registry/jobs/20261205_gitlab_8529e40821194b81aa334d5a2db46fbf/) | [Backend Engineer, Source Code: Repository Services (Ruby)](../registry/jobs/20261205_gitlab_8529e40821194b81aa334d5a2db46fbf/job.md) | Anywhere in the World, 🇨🇦 Canada | Weworkremotely | Found | 2026-12-05 | [Weworkremotely](https://weworkremotely.com/remote-jobs/gitlab-backend-engineer-source-code-repository-services-ruby?utm_source=rss&utm_medium=feed&utm_campaign=remote-back-end-programming-jobs) | — | — | — | — | — |
 | 2026-12-04 | [Mavriq](../registry/jobs/20261204_mavriq_7fb18aebc3f44059b7481a59e9690399/) | [Software Engineer (PHP)](../registry/jobs/20261204_mavriq_7fb18aebc3f44059b7481a59e9690399/job.md) | Pisa, Tuscany, Italy | Linkedin | Found | 2026-12-04 | [Linkedin](https://www.linkedin.com/jobs/view/4497674097/) | — | — | — | — | — |
