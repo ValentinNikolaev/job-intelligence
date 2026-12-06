@@ -1,0 +1,41 @@
+{
+  "channel": "telegram",
+  "created_at": "2026-12-06T01:01:09Z",
+  "initiator": "job-intelligence-batch-vacancy-analysis",
+  "items": [
+    {
+      "company": "Sezzle",
+      "country_codes": [
+        "CL"
+      ],
+      "directory": "20261205_sezzle_8335ff88143e452cb7d98dd678bc1996",
+      "score": 74,
+      "title": "Senior Payments Engineer — Acquiring & Payment Processing",
+      "url": "https://weworkremotely.com/remote-jobs/sezzle-senior-payments-engineer-acquiring-payment-processing?utm_source=rss&utm_medium=feed&utm_campaign=remote-back-end-programming-jobs",
+      "vacancy_id": "8335ff88-143e-452c-b7d9-8dd678bc1996"
+    },
+    {
+      "company": "Sezzle",
+      "country_codes": [
+        "MX"
+      ],
+      "directory": "20261205_sezzle_3355fb13a8c04078af3b0757d140d92b",
+      "score": 74,
+      "title": "Senior Payments Engineer — Acquiring & Payment Processing",
+      "url": "https://weworkremotely.com/remote-jobs/sezzle-senior-payments-engineer-acquiring-payment-processing-1?utm_source=rss&utm_medium=feed&utm_campaign=remote-back-end-programming-jobs",
+      "vacancy_id": "3355fb13-a8c0-4078-af3b-0757d140d92b"
+    },
+    {
+      "company": "Xperteez Technology",
+      "country_codes": [],
+      "directory": "20261205_xperteez-techn_5378395aed6c48b394be77bf16b547be",
+      "score": 82,
+      "title": "Senior Software Engineer, Remote - Contract",
+      "url": "https://himalayas.app/companies/xperteez-technology/jobs/senior-software-engineer-remote-contract-5064773955?utm_source=api",
+      "vacancy_id": "5378395a-ed6c-48b3-94be-77bf16b547be"
+    }
+  ],
+  "minimum_score": 65,
+  "notification_id": "1837bcafee1cf6c722b8eb55eaec3bd8e0781cc7f995204af0ba79e416fd4f96",
+  "schema_version": 2
+}
