@@ -2,9 +2,9 @@
 
 # Vacancy Catalog
 
-Total vacancies: 73
+Total vacancies: 71
 
-- Found: 32
+- Found: 30
 - Applied: 38
 - Interview: 3
 
@@ -12,13 +12,11 @@ Total vacancies: 73
 
 | Date | Company | Vacancy | Location | Source | Status | Changed | External | Company research | CV | Cover letter | Analysis | Interview |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|
+| 2026-12-06 | [Sezzle](../registry/jobs/20261206_sezzle_1c337c7b771a46fdbbac501a5c747135/) | [Senior Security Engineer, Network & Zero Trust](../registry/jobs/20261206_sezzle_1c337c7b771a46fdbbac501a5c747135/job.md) | Anywhere in the World, 🇧🇷 Brazil | Weworkremotely | Found | 2026-12-06 | [Weworkremotely](https://weworkremotely.com/remote-jobs/sezzle-senior-security-engineer-network-zero-trust?utm_source=rss&utm_medium=feed&utm_campaign=remote-devops-sysadmin-jobs) | — | — | — | — | — |
 | 2026-12-06 | [Pragmatike](../registry/jobs/20261206_pragmatike_f61f5ca7deaa49fc8cd251d1ede8cf60/) | [Golang Engineer (Cloud/AI Infra)](../registry/jobs/20261206_pragmatike_f61f5ca7deaa49fc8cd251d1ede8cf60/job.md) | Italy | Linkedin | Found | 2026-12-06 | [Linkedin](https://www.linkedin.com/jobs/view/4498189397/) | — | — | — | — | — |
 | 2026-12-06 | [Pragmatike](../registry/jobs/20261206_pragmatike_e3e54c03a94845ec973f7e0d85682362/) | [Principal Backend Engineer (Golang)](../registry/jobs/20261206_pragmatike_e3e54c03a94845ec973f7e0d85682362/job.md) | Italy | Linkedin | Found | 2026-12-06 | [Linkedin](https://www.linkedin.com/jobs/view/4498197129/) | — | — | — | — | — |
 | 2026-12-06 | [Pragmatike](../registry/jobs/20261206_pragmatike_6be871ccb84248ffa41094dc78accf39/) | [Backend Engineer (Golang)](../registry/jobs/20261206_pragmatike_6be871ccb84248ffa41094dc78accf39/job.md) | Italy | Linkedin | Found | 2026-12-06 | [Linkedin](https://www.linkedin.com/jobs/view/4498190232/) | — | — | — | — | — |
 | 2026-12-06 | [Pragmatike](../registry/jobs/20261206_pragmatike_4f921a9673ec4e0a93bb47c4e79e9165/) | [Lead Backend Engineer (Golang)](../registry/jobs/20261206_pragmatike_4f921a9673ec4e0a93bb47c4e79e9165/job.md) | Italy | Linkedin | Found | 2026-12-06 | [Linkedin](https://www.linkedin.com/jobs/view/4498196096/) | — | — | — | — | — |
-| 2026-12-06 | [Sezzle](../registry/jobs/20261206_sezzle_b057ff65fec54eaf90aa9c51434de481/) | [Senior Security Engineer, Detection & Response](../registry/jobs/20261206_sezzle_b057ff65fec54eaf90aa9c51434de481/job.md) | Anywhere in the World, 🇧🇷 Brazil | Weworkremotely | Found | 2026-12-06 | [Weworkremotely](https://weworkremotely.com/remote-jobs/sezzle-senior-security-engineer-detection-response?utm_source=rss&utm_medium=feed&utm_campaign=remote-devops-sysadmin-jobs) | — | — | — | — | — |
-| 2026-12-06 | [Sezzle](../registry/jobs/20261206_sezzle_af9dfbd506c144be98a30bdcc60a5d49/) | [Senior Security Engineer, Detection & Response](../registry/jobs/20261206_sezzle_af9dfbd506c144be98a30bdcc60a5d49/job.md) | Anywhere in the World, 🇲🇽 Mexico | Weworkremotely | Found | 2026-12-06 | [Weworkremotely](https://weworkremotely.com/remote-jobs/sezzle-senior-security-engineer-detection-response-1?utm_source=rss&utm_medium=feed&utm_campaign=remote-devops-sysadmin-jobs) | — | — | — | — | — |
-| 2026-12-06 | [Fluxon](../registry/jobs/20261206_fluxon_827bb0e2a88746ddb102fdbfc3f7e64c/) | [Senior Software Engineer](../registry/jobs/20261206_fluxon_827bb0e2a88746ddb102fdbfc3f7e64c/job.md) | Poland | Jobicy | Found | 2026-12-06 | [Jobicy](https://jobicy.com/jobs/167618-senior-software-engineer-35) | — | — | — | — | — |
 | 2026-12-05 | [Sezzle](../registry/jobs/20261205_sezzle_8335ff88143e452cb7d98dd678bc1996/) | [Senior Payments Engineer — Acquiring & Payment Processing](../registry/jobs/20261205_sezzle_8335ff88143e452cb7d98dd678bc1996/job.md) | Anywhere in the World, 🇨🇱 Chile | Weworkremotely | Found | 2026-12-05 | [Weworkremotely](https://weworkremotely.com/remote-jobs/sezzle-senior-payments-engineer-acquiring-payment-processing?utm_source=rss&utm_medium=feed&utm_campaign=remote-back-end-programming-jobs) | — | — | — | — | — |
 | 2026-12-05 | [Sezzle](../registry/jobs/20261205_sezzle_3355fb13a8c04078af3b0757d140d92b/) | [Senior Payments Engineer — Acquiring & Payment Processing](../registry/jobs/20261205_sezzle_3355fb13a8c04078af3b0757d140d92b/job.md) | Anywhere in the World, 🇲🇽 Mexico | Weworkremotely | Found | 2026-12-05 | [Weworkremotely](https://weworkremotely.com/remote-jobs/sezzle-senior-payments-engineer-acquiring-payment-processing-1?utm_source=rss&utm_medium=feed&utm_campaign=remote-back-end-programming-jobs) | — | — | — | — | — |
 | 2026-12-05 | [Xperteez Technology](../registry/jobs/20261205_xperteez-techn_5378395aed6c48b394be77bf16b547be/) | [Senior Software Engineer, Remote - Contract](../registry/jobs/20261205_xperteez-techn_5378395aed6c48b394be77bf16b547be/job.md) | Worldwide | Himalayas | Found | 2026-12-05 | [Himalayas](https://himalayas.app/companies/xperteez-technology/jobs/senior-software-engineer-remote-contract-5064773955?utm_source=api) | — | — | — | — | — |
