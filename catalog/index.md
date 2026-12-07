@@ -2,9 +2,9 @@
 
 # Vacancy Catalog
 
-Total vacancies: 69
+Total vacancies: 72
 
-- Found: 28
+- Found: 31
 - Applied: 38
 - Interview: 3
 
@@ -12,6 +12,9 @@ Total vacancies: 69
 
 | Date | Company | Vacancy | Location | Source | Status | Changed | External | Company research | CV | Cover letter | Analysis | Interview |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|
+| 2026-12-07 | [topi](../registry/jobs/20261207_topi_938e97efb40a41efb360d345df4aaa4e/) | [Senior Go Engineer, Full Stack](../registry/jobs/20261207_topi_938e97efb40a41efb360d345df4aaa4e/job.md) | Albania, Andorra, Austria, Belarus, Belgium, Bosnia and Herzegovina, Bulgaria, Croatia, Cyprus, Czechia, Denmark, Estonia, Faroe Islands, Finland, France, Germany, Gibraltar, Greece, Guernsey, Holy See (Vatican City State), Hungary, Iceland, Ireland, Isle of Man, Italy, Jersey, Kosovo, Latvia, Liechtenstein, Lithuania, Luxembourg, Malta, Moldova, Monaco, Montenegro, Netherlands, North Macedonia, Norway, Poland, Portugal, Romania, San Marino, Serbia, Slovakia, Slovenia, Spain, Svalbard and Jan Mayen, Sweden, Switzerland, Ukraine, United Kingdom, Åland Islands | Himalayas | Found | 2026-12-07 | [Himalayas](https://himalayas.app/companies/topi/jobs/senior-go-engineer-full-stack?utm_source=api) | — | — | — | — | — |
+| 2026-12-07 | [REW Technology](../registry/jobs/20261207_rew-technology_ca3b4a54ace049cd8ccc12eda258512a/) | [Senior AI Native Engineer (Go)](../registry/jobs/20261207_rew-technology_ca3b4a54ace049cd8ccc12eda258512a/job.md) | Albania, Andorra, Austria, Belarus, Belgium, Bosnia and Herzegovina, Bulgaria, Croatia, Cyprus, Czechia, Denmark, Estonia, Faroe Islands, Finland, France, Germany, Gibraltar, Greece, Guernsey, Holy See (Vatican City State), Hungary, Iceland, Ireland, Isle of Man, Italy, Jersey, Kosovo, Latvia, Liechtenstein, Lithuania, Luxembourg, Malta, Moldova, Monaco, Montenegro, Netherlands, North Macedonia, Norway, Poland, Portugal, Romania, San Marino, Serbia, Slovakia, Slovenia, Spain, Svalbard and Jan Mayen, Sweden, Switzerland, Ukraine, United Kingdom, Åland Islands | Himalayas | Found | 2026-12-07 | [Himalayas](https://himalayas.app/companies/rew-technology/jobs/senior-ai-native-engineer-go?utm_source=api) | — | — | — | — | — |
+| 2026-12-07 | [Emergine](../registry/jobs/20261207_emergine_1c27e61ef1f140899bfc61f6d7fa06c5/) | [Integration Software Engineer (PHP)](../registry/jobs/20261207_emergine_1c27e61ef1f140899bfc61f6d7fa06c5/job.md) | за кордоном, віддалено | Dou | Found | 2026-12-07 | [Dou](https://jobs.dou.ua/companies/emergine/vacancies/382150/) | [Open](../registry/jobs/20261207_emergine_1c27e61ef1f140899bfc61f6d7fa06c5/company.md) | — | — | — | — |
 | 2026-12-06 | [Pragmatike](../registry/jobs/20261206_pragmatike_f61f5ca7deaa49fc8cd251d1ede8cf60/) | [Golang Engineer (Cloud/AI Infra)](../registry/jobs/20261206_pragmatike_f61f5ca7deaa49fc8cd251d1ede8cf60/job.md) | Italy | Linkedin | Found | 2026-12-06 | [Linkedin](https://www.linkedin.com/jobs/view/4498189397/) | — | — | — | — | — |
 | 2026-12-06 | [Pragmatike](../registry/jobs/20261206_pragmatike_e3e54c03a94845ec973f7e0d85682362/) | [Principal Backend Engineer (Golang)](../registry/jobs/20261206_pragmatike_e3e54c03a94845ec973f7e0d85682362/job.md) | Italy | Linkedin | Found | 2026-12-06 | [Linkedin](https://www.linkedin.com/jobs/view/4498197129/) | — | — | — | — | — |
 | 2026-12-06 | [Pragmatike](../registry/jobs/20261206_pragmatike_6be871ccb84248ffa41094dc78accf39/) | [Backend Engineer (Golang)](../registry/jobs/20261206_pragmatike_6be871ccb84248ffa41094dc78accf39/job.md) | Italy | Linkedin | Found | 2026-12-06 | [Linkedin](https://www.linkedin.com/jobs/view/4498190232/) | — | — | — | — | — |
