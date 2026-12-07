@@ -1,0 +1,21 @@
+{
+  "artifacts": [
+    {
+      "sha256": "aefa77bad9fdee644e1fde577d249de2aa09aabdbeac3f8aaa924ca4b7b82f2b",
+      "size": 12229,
+      "snapshot": "files/application/CV_ValentinNikolaev_all4bit_PHPDeveloper.docx",
+      "source": "registry/jobs/20261205_all4bit_df93a4749bb0416b9e34bf9c36c75185/application/CV_ValentinNikolaev_all4bit_PHPDeveloper.docx"
+    }
+  ],
+  "channel": "altamira",
+  "event_id": "submission:2026-12-07-altamira",
+  "format": "compact",
+  "kind": "submission",
+  "occurred_on": "2026-12-07",
+  "positioning": "php-backend",
+  "role_family": "backend",
+  "schema_version": 1,
+  "snapshot": "registry/application-history/df93a474-9bb0-416b-9e34-bf9c36c75185/submissions/2026-12-07-altamira",
+  "submission_id": "2026-12-07-altamira",
+  "vacancy_id": "df93a474-9bb0-416b-9e34-bf9c36c75185"
+}

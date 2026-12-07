@@ -1,0 +1,21 @@
+{
+  "artifacts": [
+    {
+      "sha256": "f36ed40ea1cc3dd7269ba8e3520ea21f978cdb32654ceda9117a36a99c164b73",
+      "size": 76435,
+      "snapshot": "files/application/cv.pdf",
+      "source": "registry/jobs/20261205_xperteez-techn_5378395aed6c48b394be77bf16b547be/application/cv.pdf"
+    }
+  ],
+  "channel": "dover",
+  "event_id": "submission:2026-12-07-dover",
+  "format": "compact",
+  "kind": "submission",
+  "occurred_on": "2026-12-07",
+  "positioning": "not_provided",
+  "role_family": "not_provided",
+  "schema_version": 1,
+  "snapshot": "registry/application-history/5378395a-ed6c-48b3-94be-77bf16b547be/submissions/2026-12-07-dover",
+  "submission_id": "2026-12-07-dover",
+  "vacancy_id": "5378395a-ed6c-48b3-94be-77bf16b547be"
+}
