@@ -101,9 +101,54 @@ records `description_scope: posting_text` and hashes the page evidence. If the p
 is unavailable or gated, retain the verified email excerpt and explicitly report
 that limitation; never call it a complete description. No login or CAPTCHA bypass.
 
+## Capture and checkpoint one posting
+
+Use [readJobPosting](../scripts/browser/read_job_posting.js) in the supported
+browser's read-only `playwright.evaluate`. Copy the function into the browser
+tool call. Supply the verified current posting URL (scheme, host and path), the
+title and company from the alert as `expectedTitle` and `expectedCompany`, one
+selector for the posting container and selectors for its title, company and
+real description content. Ground selectors in observed UI. LinkedIn can group
+its header and description under the posting container. Arc may need the dialog
+around `#mobile-scroll-container` to include its header. Use the same selectors
+for matching layouts and wait for the scoped description through its visible
+locator when it loads asynchronously. Read optional fields from unique
+elements of that same container where available.
+
+The returned `posting_text` is the continuous rendered span from the job
+header through the end of the actual description, before later recommendations.
+Use it as rendered evidence and take the exact excerpt required by the existing
+batch schema. The separate fields help locate that excerpt. Treat a loading
+pane, ambiguous selector, different URL or missing field as an incomplete
+capture. Inspect the scoped UI or use
+the existing email-excerpt rules. A failed read does not prove that a posting
+closed. Keep the existing rules for signed-in access and CAPTCHA.
+
+For each confirmed eligible LinkedIn or Arc posting, write a one-email,
+one-job batch with the original required mail evidence and its rendered
+`posting_text`. Immediately run
+`python scripts/stage_job_alert.py <linkedin|arc> --input <one-card-batch.json>`.
+This validates with the collector's existing rules and writes an atomic,
+content-addressed checkpoint under `.codex-work/job-alerts/checkpoints/`.
+Record the path in the task ledger before running the collector. Set the
+source's `LINKEDIN_INPUT` or `ARC_INPUT` for that one invocation to the
+returned absolute path and clear the override afterwards. Use the normal
+`python run.py <source> --env <primary-sources-.env>` command. On resumption
+recover the validated one-card input from the ledger or the original task's
+checkpoint directory. Check it against the authenticated alert and recheck
+posting availability before retrying. Record the normal collector result
+using the stable posting ID.
+
+For comparison runs, keep counts of browser calls, time spent capturing
+and verified, partial or blocked outcomes. Compare the same posting and a
+second layout or case against the scoped manual capture. Check exact evidence,
+especially remote and hybrid locations. Simulate an interruption after
+staging and resume from the checkpoint before using the faster path routinely.
+
 ## Evidence batch and deterministic collection
 
-Write a fresh JSON batch for each source under the ignored directory
+For cards not already processed by the one-card path, write a fresh JSON batch
+for each source under the ignored directory
 `.codex-work/job-alerts/`, named `reteinformaticalavoro.json`, `indeed.json`,
 `linkedin.json` and `arc.json`.
 Overwrite only these task-owned staging files; never reuse stale data after a failed
@@ -189,9 +234,10 @@ do not create a second vacancy just to close the ledger.
 
 After confirming an eligible card, stage and run its collector before investigating
 other cards or editing this workflow. Record its collector result in the ledger
-immediately. A pending card is a checkpoint, not a stopping point: continue the
-remaining import, catalog and validation steps while they are possible. If a
-run must stop with pending cards, record the exact next command or check and
+immediately. If the run stops between checkpoint creation and the collector
+result, check canonical storage and retry the exact input through the normal
+deduplication path. Continue the remaining import, catalog and validation steps
+while they are possible. If a run must stop with pending cards, record the exact next command or check and
 the reason it could not be completed; do not describe an unfinished run as a
 successful no-op.
 
