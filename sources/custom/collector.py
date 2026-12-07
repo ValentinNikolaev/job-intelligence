@@ -276,8 +276,10 @@ class CustomCollector:
                 result.completed = True
                 return result
             board_page: PageData | None = None
+            pages: dict[str, PageData] = {}
             try:
                 board_page = self._fetch_page_logged(source, source.board_url, "board", result)
+                pages[_canonicalize_url(source.board_url)] = board_page
                 result.jobs.extend(parse_source_page(source, board_page, self.settings.analysis_priority))
                 result.completed = True
                 visited_details: set[str] = set()
@@ -291,7 +293,11 @@ class CustomCollector:
                     visited_details.add(url)
                     detail: PageData | None = None
                     try:
-                        detail = self._fetch_page_logged(source, url, "detail", result)
+                        key = _canonicalize_url(url)
+                        detail = pages.get(key)
+                        if detail is None:
+                            detail = self._fetch_page_logged(source, url, "detail", result)
+                            pages[key] = detail
                         job = normalize_linked_job(source, label, url, detail, self.settings.analysis_priority)
                         if job is not None:
                             result.jobs.append(job)
@@ -304,11 +310,11 @@ class CustomCollector:
             for seed in source.seed_jobs:
                 seed_page: PageData | None = None
                 try:
-                    seed_page = (
-                        board_page
-                        if board_page is not None and _canonicalize_url(seed.url) == _canonicalize_url(source.board_url)
-                        else self._fetch_page_logged(source, seed.url, "seed", result)
-                    )
+                    key = _canonicalize_url(seed.url)
+                    seed_page = pages.get(key)
+                    if seed_page is None:
+                        seed_page = self._fetch_page_logged(source, seed.url, "seed", result)
+                        pages[key] = seed_page
                     job = normalize_seed_job(source, seed, seed_page, self.settings.analysis_priority)
                     if job is not None:
                         result.jobs.append(job)

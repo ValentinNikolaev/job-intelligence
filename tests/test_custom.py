@@ -58,6 +58,21 @@ class FakeResponse:
 
 
 class CustomCollectorTests(unittest.TestCase):
+    def test_detail_page_shared_with_seed_is_fetched_once(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            path = Path(temporary) / "config.yaml"
+            path.write_text("version: 1\nsources:\n  - name: acme\n    company: Acme\n    board_url: https://acme.test/careers\n    title_terms: [backend]\n    seed_jobs:\n      - title: Backend Engineer\n        url: https://acme.test/jobs/one\n", encoding="utf-8")
+            requests = []
+            def opener(request, timeout):
+                requests.append(request.full_url)
+                if request.full_url.endswith("/careers"):
+                    return FakeResponse('<a href="/jobs/one">Backend Engineer</a>')
+                return FakeResponse("<h1>Backend Engineer</h1><p>Build PHP APIs.</p>")
+            collector = CustomCollector({"CUSTOM_CONFIG": str(path)}, opener=opener)
+            with redirect_stderr(StringIO()):
+                list(collector.fetch())
+            self.assertEqual(["https://acme.test/careers", "https://acme.test/jobs/one"], requests)
+
     def test_detail_cap_counts_unique_links_and_stops_extra_requests(self):
         with tempfile.TemporaryDirectory() as temporary:
             path = Path(temporary) / "config.yaml"

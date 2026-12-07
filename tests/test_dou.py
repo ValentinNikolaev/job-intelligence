@@ -118,7 +118,7 @@ class DouCollectorTests(unittest.TestCase):
         self.assertTrue(jobs[0].remote)
         self.assertEqual("2026-07-31", jobs[0].published_at)
         self.assertIn("Full DOU description.", jobs[0].description)
-        self.assertEqual(4, collector.api_requests)
+        self.assertEqual(3, collector.api_requests)
         self.assertEqual(2, len(jobs[0].source_metadata["discovered_by"]))
 
 

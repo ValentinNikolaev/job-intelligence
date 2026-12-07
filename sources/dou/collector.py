@@ -89,6 +89,17 @@ class DouCollector:
             listing_jobs = parse_listing_page(listing_html, query)
             discovery = query.discovery_metadata()
             for listing in listing_jobs:
+                _validate_dou_url(listing.source_url)
+                identity = _job_identity(listing.source_url)
+                existing = jobs_by_id.get(identity)
+                if existing is not None:
+                    discoveries = list(existing.source_metadata.get("discovered_by", []))
+                    if discovery not in discoveries:
+                        discoveries.append(discovery)
+                        jobs_by_id[identity] = replace(
+                            existing, source_metadata={**existing.source_metadata, "discovered_by": discoveries}
+                        )
+                    continue
                 detail = self._detail_or_fallback(listing)
                 job = normalize_job(
                     listing,
@@ -96,17 +107,7 @@ class DouCollector:
                     analysis_priority=self.analysis_priority,
                     discovered_by=[discovery],
                 )
-                existing = jobs_by_id.get(job.source_job_id)
-                if existing is None:
-                    jobs_by_id[job.source_job_id] = job
-                    continue
-                discoveries = list(existing.source_metadata.get("discovered_by", []))
-                if discovery not in discoveries:
-                    discoveries.append(discovery)
-                    jobs_by_id[job.source_job_id] = replace(
-                        existing,
-                        source_metadata={**existing.source_metadata, "discovered_by": discoveries},
-                    )
+                jobs_by_id[job.source_job_id] = job
 
         yield from jobs_by_id.values()
 
