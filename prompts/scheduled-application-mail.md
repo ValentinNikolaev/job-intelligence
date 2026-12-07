@@ -27,6 +27,16 @@ authorized, and unresolved messages and actions were reported with source links.
 A read-only run with unverified write authority reports proposed changes as
 pending. A failed or incomplete read is not a successful empty run.
 
+## Temporary failures and retries
+
+If a temporary GitHub, Gmail, or MongoDB connection failure prevents the run
+from continuing, wait 10 minutes and retry the failed step. Repeat at 10-minute
+intervals while the scheduled task remains active. Before each retry, recheck
+the relevant preflight condition and preserve the existing checkpoint and any
+completed writes. Do not treat an interrupted search as complete or advance its
+cutoff. Report a blocked run only when the retry cannot be scheduled or the
+failure is not temporary; include the failed step and the remaining work.
+
 ## 1. Preflight
 
 1. Read current `AGENTS.md`, `config/data-services.yaml`,
