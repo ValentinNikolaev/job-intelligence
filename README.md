@@ -69,7 +69,7 @@ language judgment. The repository records the handoff between them.
 1. **Collect vacancies**
 
    Source collectors fetch vacancies from Adzuna, Arbeitnow, CleanJobData, Djinni, DOU,
-   Himalayas, Jobicy, Jobspresso, Jooble, Techyon, We Work Remotely, public Ashby boards,
+   Himalayas, Jobicy, Jobspresso, Jooble, Techyon, public Ashby boards,
    public Greenhouse boards, and selected company career pages. Remotive, Remote OK
    and LaraJobs have bounded pilots. Hacker News employer posts and additional
    Ashby boards expand European remote coverage; see [European remote sources](docs/europe-remote-sources.md)
@@ -216,7 +216,6 @@ python run.py jobicy
 python run.py jobspresso
 python run.py jooble
 python run.py techyon
-python run.py weworkremotely
 python run.py ashby
 python run.py greenhouse
 python run.py custom

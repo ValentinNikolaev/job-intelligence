@@ -78,7 +78,7 @@ These channels have **no enabled collector**. Do not use undocumented browser AP
 descriptions. Detail pages returned HTTP 403. No collector is enabled: neither
 the run date nor a page's month heading may substitute for an original job date.
 
-[EU Remote Jobs terms](https://euremotejobs.com/tos/) prohibit scraping, systematic extraction and republication: no collector without provider permission. RemoteinEurope redirects to existing WeWorkRemotely coverage. EuropeanRemote and ReadyToTouch are employer discovery lists, not active vacancy feeds.
+[EU Remote Jobs terms](https://euremotejobs.com/tos/) prohibit scraping, systematic extraction and republication: no collector without provider permission. RemoteinEurope redirects to We Work Remotely, which is no longer collected. EuropeanRemote and ReadyToTouch are employer discovery lists, not active vacancy feeds.
 
 ## Pilot evaluation
 

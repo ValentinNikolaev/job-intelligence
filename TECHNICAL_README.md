@@ -26,7 +26,7 @@ phase-6 prerequisites, activation gates and recovery steps; schema 1 still suppo
 only the current account.
 
 The current MVP implements Adzuna, Arbeitnow, CleanJobData, DOU, Himalayas,
-Jobicy, Jobspresso, Jooble, We Work Remotely, public Ashby and Greenhouse
+Jobicy, Jobspresso, Jooble, public Ashby and Greenhouse
 job-board collectors, and custom company-board monitoring.
 
 ## Requirements
@@ -166,12 +166,6 @@ WordPress post IDs. The collector polls only the advertised clean feed URL (no
 query-string pagination) and keeps Jobspresso links as source attribution. See
 the [Jobspresso collector guide](sources/jobspresso/README.md) for details.
 
-We Work Remotely explicitly permits use of its public RSS feeds with attribution.
-Configured category feeds live in
-[`sources/weworkremotely/config.yaml`](sources/weworkremotely/config.yaml) and
-are deduplicated by stable job identity. See the
-[We Work Remotely collector guide](sources/weworkremotely/README.md) for details.
-
 Wellfound, Built In, and Remote 100K were evaluated as requested, but no automated
 collectors are enabled for them. Their current public terms do not authorize the
 required extraction, and no supported public job feed was found. The source
@@ -205,7 +199,6 @@ python run.py himalayas
 python run.py jobicy
 python run.py jobspresso
 python run.py jooble
-python run.py weworkremotely
 python run.py ashby
 python run.py greenhouse
 python run.py custom

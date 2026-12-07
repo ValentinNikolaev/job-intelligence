@@ -222,6 +222,8 @@ custom company boards
 → unknown sources
 ```
 
+The We Work Remotely rank applies to historical source references. Its collector has been removed.
+
 An incoming higher-ranked source may replace canonical title, company, company URL, location, remote flag, employment type, published date, and Markdown content. An equal-ranked source fills missing values but does not cause values to oscillate. A lower-ranked source only fills missing values. All source references are retained and sorted by `(source, source_job_id)`.
 
 For `job.md`, a higher-ranked description wins. At equal rank, the longer
