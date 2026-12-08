@@ -508,6 +508,7 @@ class ApplicationGenerator:
             application_dir,
             manifest_path,
             expected_versions,
+            vacancy_id=vacancy_id,
             document=self.document,
             career_source_path=self._career_source_path(),
             context=self.context,
@@ -610,6 +611,26 @@ class ApplicationGenerator:
                 except DocumentQualityError as exc:
                     raise ApplicationError(f"export quality validation failed: {exc}") from exc
                 quality["exports"] = exports
+            if self.document in {None, "cv"}:
+                from .cv_release import release_receipt, retain_receipts
+
+                prior_quality = previous_manifest.get("quality")
+                prior_quality = prior_quality if isinstance(prior_quality, Mapping) else {}
+                receipt = None
+                if quality["contract_version"] == QUALITY_CONTRACT_VERSION:
+                    try:
+                        receipt = release_receipt(
+                            vacancy_id=vacancy_id, versions=expected_versions, quality=quality,
+                            text=_win_long_path(staging / "cv.md").read_bytes(),
+                            artifact=_win_long_path(staging / "cv.docx").read_bytes(),
+                        )
+                    except (ValueError, KeyError) as exc:
+                        raise ApplicationError(f"CV release verification failed: {exc}") from exc
+                if receipt is not None or prior_quality.get("cv_release"):
+                    quality["cv_release"] = receipt
+                history = retain_receipts(prior_quality, receipt)
+                if history:
+                    quality["cv_release_history"] = history
             document_versions = _document_versions_from_manifest(
                 previous_manifest,
                 application_dir,
@@ -622,6 +643,7 @@ class ApplicationGenerator:
             published_files = _staged_application_files(staging)
             manifest = {
                 **expected_versions,
+                "vacancy_id": vacancy_id,
                 "generated_at": _utc_iso(generated_at),
                 "documents": document_versions,
                 "quality": _merge_quality_reports(
@@ -687,6 +709,7 @@ class ApplicationGenerator:
             application_dir,
             application_dir / "manifest.yaml",
             expected_versions,
+            vacancy_id=str(meta.get("id", "")),
             document=self.document,
             career_source_path=self._career_source_path(),
             context=self.context,
@@ -1779,6 +1802,7 @@ def _package_is_current(
     manifest_path: Path,
     expected_versions: Mapping[str, Any],
     *,
+    vacancy_id: str,
     document: str | None = None,
     career_source_path: Path | None = None,
     context: PreparationContext | None = None,
@@ -1845,6 +1869,17 @@ def _package_is_current(
                     if file_sha256(application_dir / f"{name}.md") != export.get("source_sha256"):
                         return False
                     if name == "cv":
+                        release = quality.get("cv_release")
+                        if release is not None:
+                            from .cv_release import verify_release
+
+                            result = verify_release(
+                                release, versions=expected_versions, vacancy_id=vacancy_id,
+                                text=_win_long_path(application_dir / "cv.md").read_bytes(),
+                                artifact=_win_long_path(application_dir / "cv.docx").read_bytes(),
+                            )
+                            if release["vacancy_id"] != manifest.get("vacancy_id") or result["rerun"]:
+                                return False
                         stem = str(expected_versions.get("cv_export_stem", ""))
                         if file_sha256(application_dir / f"{stem}.docx") != export.get("artifact_sha256"):
                             return False

@@ -110,6 +110,23 @@ class ApplicationReviewTests(unittest.TestCase):
         self.assertEqual(audit['role_coverage'], receipt['application_review']['role_coverage'])
         self.assertEqual(self.bullets[0], receipt['claims'][0]['text'])
 
+    def test_cv_field_reference_uses_the_reviewed_inventory_and_heading(self):
+        from datetime import date
+
+        from jobintel.cv_fields import approved_markdown_reference
+
+        self.valid_cv()
+        markdown = self.package["cv_markdown"]
+        contact = {"city": "Example City"}
+        result = approved_markdown_reference(markdown, self.quality, contact, self.root,
+                                             reference_date=date(2026, 12, 8))
+        self.assertEqual([{"company": "Example", "title": "Backend Engineer",
+                           "period": "January 2022 - Present"}], result["roles"])
+        self.assertEqual(contact["city"], result["city"])
+        with self.assertRaisesRegex(ValueError, "reviewed CV"):
+            approved_markdown_reference(markdown + "Changed text", self.quality, contact, self.root,
+                                        reference_date=date(2026, 12, 8))
+
     def test_cv_editorial_policy_comes_from_the_bound_project(self):
         self.valid_cv()
         self.validate()

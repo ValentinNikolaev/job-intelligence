@@ -23,6 +23,10 @@ def main(argv=None, *, root: Path | None = None, context: AccountContext | None 
             list(sys.argv[1:] if argv is None else argv), root=root, context=context,
             default_root=Path(__file__).resolve().parents[1],
         )
+        if arguments[:1] == ["cv-observe"]:
+            from .cv_observation_cli import main as observe
+
+            return observe(arguments[1:], root=context.project_root)
         with operation_resources(context):
             return _main(arguments, root=context.project_root)
     except AccountConfigurationError as exc:
@@ -35,6 +39,7 @@ def _main(argv=None, *, root: Path) -> int:
     parser.add_argument("--account", help="account identifier (default: current)")
     parser.add_argument("--project-root", type=Path, help="account project directory")
     commands = parser.add_subparsers(dest="action", required=True)
+    commands.add_parser("cv-observe", help="Run local CV observations from pinned inputs")
     validate = commands.add_parser("validate", help="Compare an actual DOCX/PDF with its canonical Markdown")
     validate.add_argument("source", type=Path, help="Canonical Markdown")
     validate.add_argument("artifact", type=Path)

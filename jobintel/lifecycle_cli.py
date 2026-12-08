@@ -44,6 +44,7 @@ def _main(argv=None, *, root: Path) -> int:
     submission.add_argument("vacancy")
     submission.add_argument("--submission-id", required=True)
     submission.add_argument("--sent-on", required=True)
+    submission.add_argument("--observed-on", help="Date the submission evidence became known")
     submission.add_argument("--artifact", type=Path, action="append", required=True)
     submission.add_argument("--confirm-sent", action="store_true")
     for name in ("channel", "positioning", "format", "role-family"):
@@ -54,6 +55,7 @@ def _main(argv=None, *, root: Path) -> int:
     event.add_argument("--event-id", required=True)
     event.add_argument("--kind", choices=sorted(EVENT_KINDS), required=True)
     event.add_argument("--occurred-on", required=True)
+    event.add_argument("--observed-on", help="Date the outcome evidence became known")
     event.add_argument("--note-file", type=Path)
     event.add_argument("--note-origin", choices=["employer_message", "user_description", "not_provided"], default="not_provided")
     verify = commands.add_parser("verify-submission", help="check immutable snapshots against canonical recorded hashes")
@@ -82,7 +84,8 @@ def _main(argv=None, *, root: Path) -> int:
         elif args.command == "record-submission":
             result = lifecycle.record_submission(args.vacancy, submission_id=args.submission_id,
                 sent_on=args.sent_on, artifacts=args.artifact, confirmed=args.confirm_sent,
-                channel=args.channel, positioning=args.positioning, format=args.format, role_family=args.role_family)
+                channel=args.channel, positioning=args.positioning, format=args.format, role_family=args.role_family,
+                observed_on=args.observed_on)
         elif args.command == "record-event":
             note = None
             if args.note_file:
@@ -90,7 +93,7 @@ def _main(argv=None, *, root: Path) -> int:
                     note = handle.read()
             result = lifecycle.record_event(args.vacancy, submission_id=args.submission_id,
                 event_id=args.event_id, kind=args.kind, occurred_on=args.occurred_on,
-                note=note, note_origin=args.note_origin)
+                note=note, note_origin=args.note_origin, observed_on=args.observed_on)
             if args.kind == "rejection":
                 result = {**result, "status_action_required": "Use run.py status only on the user's explicit request; "
                           "preserve the full message in registry/feedback and the manual status audit note."}

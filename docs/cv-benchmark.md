@@ -1,0 +1,40 @@
+# Local CV benchmark
+
+Run these commands from an isolated checkout with Python 3.11 or newer. Inputs are explicit local files. The text replay uses Node and a caller-supplied installation of `resume-parser-ats@1.2.3`. It reads existing UTF-8 projections. It makes no requests to vacancy sources, mail, storage or employer systems.
+
+Use `python run.py documents cv-observe --help` for the commands. Every input pin contains a `path` relative to the input JSON and a `sha256` of the exact bytes. Put private input JSON, evidence, and output under the ignored `.codex-work/` directory. `--output` requires a new `.json` file so an earlier measurement remains available. Without `--output`, results go to stdout.
+
+## Extracted fields
+
+Use `corpus <manifest> --parser-package <package-directory>` to rerun the four pinned projections and the Markdown controls. For the historical run use the local `implementation-corpus-v2.json` beside the original benchmark directories. The manifest uses `schema_version: 1`, `rule_version: cv-fields-v1`, the adapter identity and capabilities, `materials` and `cases`. Pin the 37 materials separately from the 36 cases. A case has an opaque `id`, an `expected` pin, its archived `artifact_sha256` when known, and `projections` with `original`, `contacts`, `split` and `uppercase` pins. The report records the distinct input hashes, executable parser fingerprint, expected-list hashes and comparison for each field and role. Freeze the expected roles from approved annotations and the contacts from the actual source text before running the adapter.
+
+| Projection | Exact email and phone | Exact employer, role and period |
+| --- | ---: | ---: |
+| Historical text | 0/36 | 0/205 |
+| Separate contact lines | 36/36 | 0/205 |
+| Separate contact and experience lines | 36/36 | 34/205 |
+| Uppercase employers, diagnostic | 36/36 | 142/205 |
+| Employer heading, employer link, or both | 36/36 | 0/205 for each |
+| Visible employer text restored | 36/36 | 34/205 |
+
+The city check had 35 reference values and zero exact matches. The adapter exposes no structured languages field. Counts describe the pinned local adapter and text. They carry no employer screening decision.
+
+Use `fields <input>` to compare one projection with a previously recorded extraction. The input pins `text`, `expected` JSON and `extraction` JSON and declares `projection` and `adapter` (`id`, `version`, `supports`). An extraction envelope contains `id`, `version`, `input_sha256`, `success` and `fields`. `fields.roles` and `expected.roles` use rows with `company`, `title` and `period`. Expected language values, when available, are a list. A changed input hash, different adapter or failed extraction leaves supported fields unverified. For new CVs add `approved_markdown` with pins `source` and `quality` and a dated `reference_date`. Supply independently verified contacts in `expected`. The command derives roles from `cv_audit.role_coverage` and verifies the reviewed heading and candidate career policy. With `projection: markdown_visible` it also verifies the exact visible-text projection.
+
+## Dated requirements and evidence
+
+Use `requirements <input>` to replay dated cards. The version is `cv-requirements-v1`. Supply `cases` keyed by unique `id` with their `card` and `expected` decision. Each card has `vacancy_id`, a `requisition` where known, `channel`, `as_of`, `profile_version`, a pinned `matrix`, `coverage`, `sources` and `requirements`. Cite exact employer and candidate excerpts through `sources`, each with a `snapshot` pin, `quote`, `observed_on` and optional applicability `scope` and exclusive `valid_until`. Leaf conditions name employer and candidate evidence, the source for applicability, the force of the requirement, an optional decisive source and a concrete `followup`. Groups use `AND` or `OR`. Interval conditions count unique activity months with date precision preserved. Candidate facts and source interpretation are curated in Codex. The local evaluator verifies dates, bindings and logic. The historical 36-card replay is based on the saved retrospective annotations. Its decisions were 31 to clarify, four incomplete, one observed match and zero blockers at submission.
+
+Use `evidence <input>` to compare pinned CVs with `cv-evidence-v1`. For every material fact supply a pinned `source`, exact `quote` and attributable `role` in `facts`. Pin `before` and `after` as a `text` and `audit` plus `kind`. A comparison audit has `text_sha256` and `bullet_decisions` with `role`, `location`, exact `text`, `decision` and `evidence_ids`. For reviewed Markdown, add `quality` and `claims` pins to bind the annotation to the existing CV review. Experience anchors must match the kept or rewritten `cv_audit` bullet, and each anchor must cite an exact claim and its evidence ID from the claims ledger. For plain historical projections pin `role_spans` and `summary_span` as inclusive line ranges. The report identifies losses, rewrites, additions and attribution issues. A fact can remain in Experience while disappearing from Summary. Rewritten or moved evidence requires review of the exact changed text. Semantic review still uses the approved source records and the existing [CV editorial rules](../config/cv-editorial-knowledge.yaml).
+
+## Release and outcome records
+
+New schema-3 CV packages record `quality.cv_release` in `manifest.yaml` after the existing text, grounding and export checks. The receipt binds the reviewed Markdown, staged DOCX, preparation context and matching provenance. `cv_release_history` keeps superseded receipt identities. Earlier schema-3 packages remain readable. `release <input>` checks a pin to a saved `receipt`, the current `vacancy_id` and `versions`, and optional pinned `text` and `artifact`. It reports which existing checks need to run again.
+
+Use `attempts <input> --as-of YYYY-MM-DD` for `cv-attempts-v1` observations. Pin exact source excerpts and retain distinct attempt and outcome IDs, vacancy, channel, `observed_on`, and `occurred_on` where known. Use an exact-file pin, a verified prior archive receipt, a text projection, or a message-only observation as the evidence permits. Use a direct submission ID, message reply or requisition receipt to attach an event to an attempt. A vacancy-only outcome stays once at the vacancy level. An undated confirmation stays outside the dated denominator. Existing `applications record-submission` and `record-event` accept `--observed-on`. The manual `status` flow still controls official vacancy state. [Application lifecycle contract](application-lifecycle.md)
+
+## Pilot and recurring regressions
+
+A real pilot requires 12 expressly approved new vacancies, with four Go, four PHP and four Tech Lead pairs. Freeze vacancy and candidate inputs, model, profile, token budget, language, length limit, five-axis rubric, and blind IDs before evaluation. Balance control position two to two within each family. Keep the key and previous decisions from independent reviewers. `pilot <input>` receives pins for the plan, separate `blind_key` and independently completed reviews. It evaluates a median gain of at least three out of 25 in at least two families and zero new material unsupported claims or required evidence losses in the experimental versions. Incomplete reviews cannot pass.
+
+`regressions <input>` pins a `baseline` and evaluates `observations` with the same `case_sha256`. A measured observation names a pinned result `receipt` and a JSON `value_at` path. Missing or insufficient observations carry a reason. Comparisons are `equal`, `at_least` or `at_most`. Add source commit coverage with branch, head SHA, relevant files and read completeness for the four full seven-day windows in Europe/Rome. `promotion <input>` reports the allowed state from a pinned `pilot` input, source, owner, trigger, independent reproduction or target-channel observation, explicit approval, and any false block or regression. It never writes application policy. The recurring check runs in its own scheduled chat using the prompt on `main`. [Scheduled benchmark prompt](../prompts/scheduled-cv-source-benchmark.md)

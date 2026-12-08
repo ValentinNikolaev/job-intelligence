@@ -170,12 +170,14 @@ class ApplicationLifecycle:
     def record_submission(self, selector: str, *, submission_id: str, sent_on: str,
                           artifacts: list[Path], confirmed: bool, channel: str | None = None,
                           positioning: str | None = None, format: str | None = None,
-                          role_family: str | None = None) -> dict:
+                          role_family: str | None = None, observed_on: str | None = None) -> dict:
         if not confirmed:
             raise ValueError("recording requires explicit confirmation that the user sent these exact files")
         vacancy = self.vacancy(selector)
         _key(submission_id)
-        _date(sent_on, self.today)
+        sent_date = _date(sent_on, self.today)
+        if observed_on is not None and _date(observed_on, self.today) < sent_date:
+            raise ValueError("the submission cannot be observed before it was sent")
         if not 1 <= len(artifacts) <= 10:
             raise ValueError("select one to ten exact CV/letter files that were sent")
         package_root = self.root / "registry/jobs" / vacancy["directory"]
@@ -206,6 +208,8 @@ class ApplicationLifecycle:
                  "format": _label(format), "role_family": _label(role_family),
                  "artifacts": sorted(receipts, key=lambda r: r["source"]),
                  "snapshot": destination.relative_to(self.root).as_posix()}
+        if observed_on is not None:
+            event["observed_on"] = observed_on
         files["receipt.json"] = _json({"schema_version": 1, "vacancy_id": str(vacancy["_id"]), **event})
         with self.store.lease("application-lifecycle:record-submission"):
             _, events = self._log(str(vacancy["_id"]))
@@ -283,11 +287,13 @@ class ApplicationLifecycle:
 
     def record_event(self, selector: str, *, submission_id: str, event_id: str,
                      kind: str, occurred_on: str, note: str | None = None,
-                     note_origin: str = "not_provided") -> dict:
+                     note_origin: str = "not_provided", observed_on: str | None = None) -> dict:
         vacancy = self.vacancy(selector)
         _key(submission_id)
         _key(event_id)
-        observed = _date(occurred_on, self.today)
+        occurred = _date(occurred_on, self.today)
+        if observed_on is not None and _date(observed_on, self.today) < occurred:
+            raise ValueError("the outcome cannot be observed before it occurred")
         if kind not in EVENT_KINDS:
             raise ValueError("unsupported lifecycle event kind")
         if note_origin not in {"employer_message", "user_description", "not_provided"}:
@@ -300,12 +306,14 @@ class ApplicationLifecycle:
             raise ValueError("rejection requires the full employer message or the user's description")
         event = {"event_id": event_id, "submission_id": submission_id, "kind": kind,
                  "occurred_on": occurred_on, "note": note, "note_origin": note_origin}
+        if observed_on is not None:
+            event["observed_on"] = observed_on
         with self.store.lease("application-lifecycle:record-event"):
             _, events = self._log(str(vacancy["_id"]))
             submission = next((e for e in events if e["kind"] == "submission" and e["submission_id"] == submission_id), None)
             if submission is None:
                 raise ValueError("record a confirmed submission before its outcomes")
-            if observed < date.fromisoformat(submission["occurred_on"]):
+            if occurred < date.fromisoformat(submission["occurred_on"]):
                 raise ValueError("an outcome cannot precede its submission")
             if kind == "rejection":
                 event.update(self._rejection_provenance(vacancy, note))
@@ -337,7 +345,8 @@ class ApplicationLifecycle:
             if not str(doc["_id"]).startswith("application-lifecycle:"):
                 continue
             history = doc["payload"]
-            events = [e for e in history["events"] if date.fromisoformat(e["occurred_on"]) <= as_of]
+            events = [e for e in history["events"]
+                      if date.fromisoformat(e.get("observed_on", e["occurred_on"])) <= as_of]
             for submission in (e for e in events if e["kind"] == "submission"):
                 outcomes = [e for e in events if e["submission_id"] == submission["submission_id"] and e["kind"] != "submission"]
                 rows.append({**submission, "vacancy_id": history["vacancy_id"], "directory": history["directory"], "outcomes": outcomes})
