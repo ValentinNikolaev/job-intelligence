@@ -1,0 +1,21 @@
+{
+  "channel": "telegram",
+  "created_at": "2026-12-09T00:40:29Z",
+  "initiator": "job-intelligence-batch-vacancy-analysis",
+  "items": [
+    {
+      "company": "Reyo Media Cyprus",
+      "country_codes": [
+        "UA"
+      ],
+      "directory": "20261208_reyo-media-cyp_77fbaed8dec9488d8c22ca07551d1346",
+      "score": 68,
+      "title": "Full-Stack Developer (PHP, Laravel)",
+      "url": "https://jobs.dou.ua/companies/reyo-media-cyprus/vacancies/382307/",
+      "vacancy_id": "77fbaed8-dec9-488d-8c22-ca07551d1346"
+    }
+  ],
+  "minimum_score": 65,
+  "notification_id": "28680e71cbf8b0018f4e9645e95965324f614c53c072a5a0ba255b9d3b0fc71c",
+  "schema_version": 2
+}
