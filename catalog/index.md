@@ -2,9 +2,9 @@
 
 # Vacancy Catalog
 
-Total vacancies: 65
+Total vacancies: 62
 
-- Found: 24
+- Found: 21
 - Applied: 38
 - Interview: 3
 
@@ -14,9 +14,6 @@ Total vacancies: 65
 |---|---|---|---|---|---|---|---|---|---|---|---|---|
 | 2026-12-10 | [Opinov8](../registry/jobs/20261210_opinov8_af0c9f7a123642cd91034fc3f6902833/) | [Go Engineer](../registry/jobs/20261210_opinov8_af0c9f7a123642cd91034fc3f6902833/job.md) | за кордоном, віддалено | Dou | Found | 2026-12-10 | [Dou](https://jobs.dou.ua/companies/opinov8/vacancies/382437/) | [Open](../registry/jobs/20261210_opinov8_af0c9f7a123642cd91034fc3f6902833/company.md) | — | — | — | — |
 | 2026-12-10 | [SKELAR](../registry/jobs/20261210_skelar_813349f6f01d4f508b4b91cdc453df20/) | [Back-end Engineer (Go)](../registry/jobs/20261210_skelar_813349f6f01d4f508b4b91cdc453df20/job.md) | Київ, Львів, віддалено | Dou | Found | 2026-12-10 | [Dou](https://jobs.dou.ua/companies/skelar/vacancies/373588/) | [Open](../registry/jobs/20261210_skelar_813349f6f01d4f508b4b91cdc453df20/company.md) | — | — | — | — |
-| 2026-12-10 | [Docebo](../registry/jobs/20261210_docebo_3335179dc74443828ca75faefd66b0aa/) | [Senior Product Engineer I - Node & Angular](../registry/jobs/20261210_docebo_3335179dc74443828ca75faefd66b0aa/job.md) | Biassono, IT, Milan | Custom | Found | 2026-12-10 | [Custom](https://alion.io/job/docebo-senior-product-engineer-i-node-angular) | — | — | — | — | — |
-| 2026-12-10 | [virtual7 GmbH](../registry/jobs/20261210_virtual7-gmbh_f3f3880c41524f5d95c6ffd0ec4c82e0/) | [Senior Service Mesh Engineer – Linkerd & Multicluster (m/w/d)](../registry/jobs/20261210_virtual7-gmbh_f3f3880c41524f5d95c6ffd0ec4c82e0/job.md) | Homeoffice | Arbeitnow | Found | 2026-12-10 | [Arbeitnow](https://www.arbeitnow.com/jobs/companies/virtual7-gmbh/remote-senior-service-mesh-engineer-linkerd-multicluster-bonn-495602) | — | — | — | — | — |
-| 2026-12-10 | [virtual7 GmbH](../registry/jobs/20261210_virtual7-gmbh_c1262d1660ab401197e8b18d23b09163/) | [Cloud DevSecOps Engineer – Software Supply Chain Security (m/w/d)](../registry/jobs/20261210_virtual7-gmbh_c1262d1660ab401197e8b18d23b09163/job.md) | Homeoffice | Arbeitnow | Found | 2026-12-10 | [Arbeitnow](https://www.arbeitnow.com/jobs/companies/virtual7-gmbh/remote-cloud-devsecops-engineer-software-supply-chain-security-bonn-344524) | — | — | — | — | — |
 | 2026-12-09 | [Avenga](../registry/jobs/20261209_avenga_747755302a924b2f9a76a411a31878c6/) | [Senior PHP Engineer](../registry/jobs/20261209_avenga_747755302a924b2f9a76a411a31878c6/job.md) | віддалено | Dou | Found | 2026-12-09 | [Dou](https://jobs.dou.ua/companies/avenga/vacancies/382393/) | [Open](../registry/jobs/20261209_avenga_747755302a924b2f9a76a411a31878c6/company.md) | — | — | — | — |
 | 2026-12-08 | [Reyo Media Cyprus](../registry/jobs/20261208_reyo-media-cyp_77fbaed8dec9488d8c22ca07551d1346/) | [Full-Stack Developer (PHP, Laravel)](../registry/jobs/20261208_reyo-media-cyp_77fbaed8dec9488d8c22ca07551d1346/job.md) | віддалено | Dou | Found | 2026-12-08 | [Dou](https://jobs.dou.ua/companies/reyo-media-cyprus/vacancies/382307/) | [Open](../registry/jobs/20261208_reyo-media-cyp_77fbaed8dec9488d8c22ca07551d1346/company.md) | — | — | — | — |
 | 2026-12-07 | [topi](../registry/jobs/20261207_topi_938e97efb40a41efb360d345df4aaa4e/) | [Senior Go Engineer, Full Stack](../registry/jobs/20261207_topi_938e97efb40a41efb360d345df4aaa4e/job.md) | Albania, Andorra, Austria, Belarus, Belgium, Bosnia and Herzegovina, Bulgaria, Croatia, Cyprus, Czechia, Denmark, Estonia, Faroe Islands, Finland, France, Germany, Gibraltar, Greece, Guernsey, Holy See (Vatican City State), Hungary, Iceland, Ireland, Isle of Man, Italy, Jersey, Kosovo, Latvia, Liechtenstein, Lithuania, Luxembourg, Malta, Moldova, Monaco, Montenegro, Netherlands, North Macedonia, Norway, Poland, Portugal, Romania, San Marino, Serbia, Slovakia, Slovenia, Spain, Svalbard and Jan Mayen, Sweden, Switzerland, Ukraine, United Kingdom, Åland Islands | Himalayas | Found | 2026-12-07 | [Himalayas](https://himalayas.app/companies/topi/jobs/senior-go-engineer-full-stack?utm_source=api) | — | — | — | — | — |
