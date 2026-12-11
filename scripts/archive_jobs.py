@@ -16,6 +16,8 @@ if str(PROJECT_ROOT) not in sys.path:
 
 from jobintel.workflow_lock import workflow_lock
 from jobintel import storage_bridge as op
+from jobintel.matching import _compact_vacancy, _content_version
+from jobintel.matching_policy import canonical
 from jobintel.selection_policy import SelectionPolicy, load_selection_policy
 from jobintel.triage import should_skip_model, snapshot_should_skip
 
@@ -40,10 +42,10 @@ def eligible(directory: Path, category: str, low_score: int, max_age_days: int, 
         return False
     if category == "low-score":
         match_path = directory / "match.yaml"
-        if not op.exists(match_path):
+        job_path = directory / "job.md"
+        if not op.exists(match_path) or not op.exists(job_path):
             return False
-        score = read_yaml(match_path).get("score")
-        return isinstance(score, int) and score < low_score
+        return _has_current_low_score(meta, op.read_text(job_path), read_yaml(match_path), low_score)
     if category == "skipped":
         return should_skip_model(directory, policy=selection_policy)
     discovered = parse_datetime(meta.get("discovered_at"))
@@ -158,13 +160,21 @@ def _eligible_document(
     if status not in ARCHIVABLE_JOB_STATUSES:
         return False
     if category == "low-score":
-        match = document.get("match")
-        score = match.get("score") if isinstance(match, dict) else None
-        return isinstance(score, int) and score < low_score
+        return _has_current_low_score(meta, document.get("job_text"), document.get("match"), low_score)
     if category == "skipped":
         return snapshot_should_skip({**document, "meta": meta}, policy=selection_policy)
     discovered = parse_datetime(meta.get("discovered_at"))
     return discovered is not None and discovered.date() < dt.date.today() - dt.timedelta(days=max_age_days)
+
+
+def _has_current_low_score(meta: dict, job_text: object, match: object, threshold: int) -> bool:
+    if not isinstance(match, dict) or not isinstance(job_text, str):
+        return False
+    score = match.get("score")
+    if type(score) is not int or score >= threshold:
+        return False
+    job_version = _content_version(canonical(_compact_vacancy(meta, job_text)))
+    return match.get("job_version") == job_version
 
 
 def archive(
