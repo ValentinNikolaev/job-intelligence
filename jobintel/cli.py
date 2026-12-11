@@ -1573,15 +1573,16 @@ def _preflight_preparation(
         ),
     }
     if verify_environment:
-        converter = HostMarkdownDocxConverter(project_root)
-        try:
-            report["preview"] = preview_capabilities(
-                converter.script_path, converter.options_path, converter.powershell
-            )
-        except DocumentQualityError as exc:
-            raise ValueError(
-                "CV preview is unavailable; no canonical package can be created: " + str(exc)
-            ) from exc
+        if args.document not in {"analysis", "interview-preparation"}:
+            converter = HostMarkdownDocxConverter(project_root)
+            try:
+                report["preview"] = preview_capabilities(
+                    converter.script_path, converter.options_path, converter.powershell
+                )
+            except DocumentQualityError as exc:
+                raise ValueError(
+                    "CV preview is unavailable; no canonical package can be created: " + str(exc)
+                ) from exc
         from scripts.finalize_repository import preflight as finalizer_preflight
 
         report["worktree"] = finalizer_preflight(project_root)

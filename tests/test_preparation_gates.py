@@ -7,7 +7,8 @@ import tempfile
 import unittest
 from contextlib import redirect_stdout
 from pathlib import Path
-from unittest.mock import patch
+from types import SimpleNamespace
+from unittest.mock import Mock, patch
 
 import yaml
 
@@ -56,6 +57,44 @@ class PreparationGateTests(unittest.TestCase):
             _resolve_explicit_preparation_directories(self.root / "registry", ["all"], limit=1)
         with self.assertRaisesRegex(ValueError, "duplicate"):
             _resolve_explicit_preparation_directories(self.root / "registry", ["vacancy", "vacancy"], limit=2)
+
+    def test_markdown_only_preflight_skips_cv_preview_and_keeps_repository_check(self) -> None:
+        registry = self.root / "registry"
+        vacancy = registry / "jobs/vacancy"
+        vacancy.mkdir(parents=True, exist_ok=True)
+        meta = {"id": "vacancy-id", "title": "Engineer", "company": "Acme", "discovered_at": "2026-12-11T00:00:00Z"}
+        (vacancy / "meta.yaml").write_text(yaml.safe_dump(meta), encoding="utf-8")
+        (vacancy / "job.md").write_text("Build APIs", encoding="utf-8")
+        (vacancy / "match.yaml").write_text("score: 80\n", encoding="utf-8")
+        store = Mock()
+        store.client.admin.command.return_value = {"setName": "fixture"}
+        store.get.return_value = {"schema_version": 1}
+        for document in ("analysis", "interview-preparation", "cv"):
+            with self.subTest(document=document), patch.object(cli.op, "get_store", return_value=store), patch.object(
+                cli, "_resolve_explicit_preparation_directories", return_value=[vacancy],
+            ), patch.object(cli, "resolve_job_directories", return_value=[vacancy]), patch.object(
+                cli.op, "materialize_vacancy_snapshot", return_value=vacancy,
+            ), patch.object(cli.op, "read_text", side_effect=lambda path: path.read_text(encoding="utf-8")), patch.object(
+                cli.op, "exists", side_effect=Path.is_file,
+            ), patch.object(cli, "require_retry_eligible"), patch.object(cli, "_vacancy_is_fresh", return_value=True), patch.object(
+                cli, "_analysis_is_current", return_value=True,
+            ), patch.object(cli, "_match_score", return_value=80), patch.object(
+                cli, "_shared_candidate_context", return_value={},
+            ), patch.object(cli, "preview_capabilities", side_effect=DocumentQualityError("renderer absent")) as preview, patch(
+                "scripts.finalize_repository.preflight", return_value={"base": "fixture"},
+            ) as repository:
+                args = SimpleNamespace(arguments=["vacancy"], workflow="prepare", model_profile=None,
+                                       document=document, profile=None)
+                if document == "cv":
+                    with self.assertRaisesRegex(ValueError, "CV preview is unavailable"):
+                        cli._preflight_preparation(args, {}, self.root, registry, verify_environment=True)
+                    preview.assert_called_once()
+                    repository.assert_not_called()
+                else:
+                    report = cli._preflight_preparation(args, {}, self.root, registry, verify_environment=True)
+                    self.assertTrue(report["ok"])
+                    preview.assert_not_called()
+                    repository.assert_called_once()
 
     def test_shared_candidate_packet_contains_only_verified_entries(self) -> None:
         candidate = self.root / "registry" / "candidate" / "candidate.md"
