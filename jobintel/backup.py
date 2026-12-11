@@ -18,6 +18,7 @@ from datetime import date, datetime, timezone
 from pathlib import Path, PurePosixPath, PureWindowsPath
 from typing import Any, Mapping, Protocol, Sequence
 
+from .artifact_blobs import PREFIX as ARTIFACT_BLOB_PREFIX, load_artifact
 from .migration import build_plan, import_plan, reconcile
 
 
@@ -98,7 +99,7 @@ def create_backup(
     backup_id = _backup_id()
     with store.lease(f"backup:{backup_id}"):
         snapshot = dict(store.snapshot())
-        artifact_reference_check = _validate_artifact_references(snapshot, root)
+        artifact_reference_check = _validate_artifact_references(snapshot, root, allow_recovery=True)
         payloads: dict[str, bytes] = {
             "database/snapshot.json": _bson_json_bytes(snapshot),
             **_compact_archive_payloads(snapshot, root),
@@ -118,6 +119,43 @@ def create_backup(
             part_size=part_size,
             backup_id=backup_id,
         )
+
+
+def recover_application_artifacts(
+    store: BackupStore, root: Path, *, apply: bool = False,
+) -> dict[str, Any]:
+    """Recover the registered application files in a clean checkout for reviewed publication."""
+    root = root.resolve()
+    with store.lease("application-artifacts:recover"):
+        if apply:
+            status = subprocess.run(
+                ["git", "status", "--porcelain", "--untracked-files=all"],
+                cwd=root, check=True, capture_output=True,
+            ).stdout
+            if status:
+                raise ValueError("application artifact recovery requires a clean checkout")
+        snapshot = store.snapshot()
+        collections = snapshot["collections"]
+        report = _validate_artifact_references({"collections": {
+            name: collections[name] for name in ("artifact_manifests", "operational_logs")
+            if name in collections
+        }}, root, allow_recovery=True)
+        payloads = report["_recovered"]
+        destinations = {}
+        for object_name, raw in sorted(payloads.items()):
+            relative = PurePosixPath(object_name).relative_to("project")
+            path = root.joinpath(*relative.parts)
+            if path.resolve() != path or not path.is_relative_to(root):
+                raise ValueError(f"application artifact recovery path must stay inside the checkout: {relative}")
+            destinations[path] = raw
+        if apply:
+            for path, raw in destinations.items():
+                _atomic_write(path, raw)
+    return {
+        "ok": True,
+        "applied": apply,
+        "files": [path.relative_to(root).as_posix() for path in destinations],
+    }
 
 
 def _create(
@@ -140,10 +178,12 @@ def _create(
     destination.mkdir(parents=True, exist_ok=False)
     object_manifest: list[dict[str, Any]] = []
     try:
+        recovered = dict((artifact_reference_check or {}).get("_recovered", {}))
         for relative in _project_files(root):
-            raw = _repo_bytes(root, relative)
             archive_name = _safe_archive_name(f"project/{relative}")
-            payloads[archive_name] = raw
+            if archive_name not in recovered:
+                payloads[archive_name] = _repo_bytes(root, relative)
+        payloads.update(recovered)
         _validate_payload_references(
             payloads,
             artifact_reference_check.get("_required", []) if artifact_reference_check else [],
@@ -442,11 +482,19 @@ def _snapshot_counts(snapshot: Mapping[str, Any] | None) -> dict[str, Any]:
     return result
 
 
-def _validate_artifact_references(snapshot: Mapping[str, Any], root: Path) -> dict[str, Any]:
+def _validate_artifact_references(
+    snapshot: Mapping[str, Any], root: Path, *, allow_recovery: bool = False,
+) -> dict[str, Any]:
     collections = snapshot.get("collections")
     if not isinstance(collections, Mapping):
         raise ValueError("database snapshot has no collections mapping")
     manifests = _collection_documents(collections, "artifact_manifests")
+    logs = _collection_documents(collections, "operational_logs")
+    blobs = {
+        doc["_id"]: doc for doc in logs
+        if allow_recovery and str(doc.get("_id", "")).startswith(ARTIFACT_BLOB_PREFIX)
+    }
+    recovered: dict[str, bytes] = {}
     checked = 0
     total = 0
     required: list[dict[str, Any]] = []
@@ -463,16 +511,13 @@ def _validate_artifact_references(snapshot: Mapping[str, Any], root: Path) -> di
             locator = str(item.get("path") or "")
             expected_hash = str(item.get("sha256") or "")
             expected_size = item.get("size")
-            raw = _artifact_bytes(root, directory, locator)
-            if len(raw) != expected_size:
-                raise ValueError(f"artifact size differs from database manifest: {locator}")
-            if hashlib.sha256(raw).hexdigest() != expected_hash:
-                raise ValueError(f"artifact checksum differs from database manifest: {locator}")
+            reference = _required_payload_reference(directory, locator, expected_size, expected_hash)
+            raw = _referenced_application_bytes(
+                reference, lambda: _artifact_bytes(root, directory, locator), blobs, recovered,
+            )
             checked += 1
             total += len(raw)
-            required.append(
-                _required_payload_reference(directory, locator, len(raw), expected_hash)
-            )
+            required.append(reference)
     evidence_checked = 0
     for vacancy in _collection_documents(collections, "vacancies"):
         directory = str(vacancy.get("directory") or "")
@@ -496,7 +541,7 @@ def _validate_artifact_references(snapshot: Mapping[str, Any], root: Path) -> di
                     str(item.get("sha256") or ""),
                 )
             )
-    lifecycle_files = _lifecycle_artifact_references(collections, root)
+    lifecycle_files = _lifecycle_artifact_references(logs, root, blobs, recovered)
     for item in lifecycle_files:
         required.append(item)
         total += item["size"]
@@ -506,16 +551,52 @@ def _validate_artifact_references(snapshot: Mapping[str, Any], root: Path) -> di
         "evidence": evidence_checked,
         "bytes": total,
         "verified": True,
+        "recovered_files": len(recovered),
         "_required": required,
+        "_recovered": recovered,
     }
 
 
 
-def _lifecycle_artifact_references(collections: Mapping[str, Any], root: Path) -> list[dict[str, Any]]:
+def _recoverable_reference(reference: Mapping[str, Any]) -> bool:
+    relative = PurePosixPath(reference["object"]).relative_to("project")
+    parts = relative.parts
+    if reference["member"] is not None or not _allowed(relative.as_posix(), parts):
+        return False
+    return (
+        len(parts) >= 5 and parts[:2] == ("registry", "jobs") and parts[3].startswith("application")
+        or len(parts) >= 6 and parts[:2] == ("registry", "application-history") and parts[3] == "submissions"
+    )
+
+
+def _referenced_application_bytes(reference, read, blobs, recovered) -> bytes:
+    locator = reference["locator"]
+    try:
+        raw = read()
+    except (OSError, ValueError) as exc:
+        failure = exc
+    else:
+        if len(raw) == reference["size"] and hashlib.sha256(raw).hexdigest() == reference["sha256"]:
+            return raw
+        failure = ValueError(f"artifact size or checksum differs from database manifest: {locator}")
+    if not _recoverable_reference(reference):
+        raise failure
+    retained = load_artifact(blobs, reference["sha256"], reference["size"])
+    if retained is None:
+        raise failure
+    previous = recovered.setdefault(reference["object"], retained)
+    if previous != retained:
+        raise ValueError(f"conflicting canonical application artifacts: {locator}")
+    return retained
+
+
+def _lifecycle_artifact_references(logs, root: Path, blobs, recovered) -> list[dict[str, Any]]:
     """Keep confirmed sent bytes inseparable from their canonical lifecycle history."""
+    from .application_lifecycle import _json as submission_json
+
     references = []
     history_root = (root / "registry" / "application-history").resolve()
-    for log in _collection_documents(collections, "operational_logs"):
+    for log in logs:
         if not str(log.get("_id", "")).startswith("application-lifecycle:"):
             continue
         payload = log.get("payload", {})
@@ -525,22 +606,34 @@ def _lifecycle_artifact_references(collections: Mapping[str, Any], root: Path) -
             base = (root / str(event.get("snapshot", ""))).resolve()
             base.relative_to(history_root)
             receipt_path = base / "receipt.json"
-            raw_receipt = receipt_path.read_bytes()
             expected = {"schema_version": 1, "vacancy_id": payload["vacancy_id"],
                         **{key: value for key, value in event.items() if key != "recorded_at"}}
-            if json.loads(raw_receipt) != expected:
-                raise ValueError("submission receipt differs from canonical lifecycle history")
-            files = [(receipt_path, raw_receipt)]
+            locator = receipt_path.relative_to(root).as_posix()
+            try:
+                raw_receipt = receipt_path.read_bytes()
+                valid_receipt = json.loads(raw_receipt) == expected
+            except (OSError, ValueError):
+                valid_receipt = False
+            if valid_receipt:
+                receipt = _required_payload_reference("", locator, len(raw_receipt), hashlib.sha256(raw_receipt).hexdigest())
+            else:
+                canonical = submission_json(expected)
+                receipt = _required_payload_reference("", locator, len(canonical), hashlib.sha256(canonical).hexdigest())
+                try:
+                    _referenced_application_bytes(receipt, receipt_path.read_bytes, blobs, recovered)
+                except (OSError, ValueError) as exc:
+                    raise ValueError("submission receipt differs from canonical lifecycle history") from exc
+            references.append(receipt)
             for artifact in event["artifacts"]:
                 path = (base / artifact["snapshot"]).resolve()
                 path.relative_to(base)
-                raw = path.read_bytes()
-                if len(raw) != artifact["size"] or hashlib.sha256(raw).hexdigest() != artifact["sha256"]:
-                    raise ValueError("submission snapshot differs from canonical lifecycle history")
-                files.append((path, raw))
-            for path, raw in files:
-                locator = path.relative_to(root.resolve()).as_posix()
-                references.append(_required_payload_reference("", locator, len(raw), hashlib.sha256(raw).hexdigest()))
+                locator = path.relative_to(root).as_posix()
+                reference = _required_payload_reference("", locator, artifact["size"], artifact["sha256"])
+                try:
+                    _referenced_application_bytes(reference, path.read_bytes, blobs, recovered)
+                except (OSError, ValueError) as exc:
+                    raise ValueError("submission snapshot differs from canonical lifecycle history") from exc
+                references.append(reference)
     return references
 
 

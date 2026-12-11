@@ -40,7 +40,7 @@ def cli_main(argv=None, *, root=None, context: AccountContext | None = None):
         print(f"Account configuration error: {exc}", file=sys.stderr)
         return 2
     parser = argparse.ArgumentParser(description=__doc__, allow_abbrev=False)
-    parser.add_argument("operation", choices=["doctor", "inventory", "plan", "migrate", "reconcile", "vacancy-context", "export-applications", "backup", "verify-backup", "restore"])
+    parser.add_argument("operation", choices=["doctor", "inventory", "plan", "migrate", "reconcile", "vacancy-context", "export-applications", "backup", "verify-backup", "recover-artifacts", "restore"])
     parser.add_argument("--project-root", type=Path, default=context.project_root)
     parser.add_argument(
         "--env",
@@ -138,6 +138,12 @@ def _run_storage(args, root: Path, context: AccountContext):
                     result = export_applications(source, package_root=root)
             from .sheets_sync import build_export
             result = build_export(result)
+        elif args.operation == "recover-artifacts":
+            from .backup import recover_application_artifacts
+            store = bridge.get_store(root)
+            if store is None:
+                raise ValueError("application artifact recovery requires MongoDB")
+            result = recover_application_artifacts(store, root, apply=args.apply)
         elif args.operation == "backup":
             if args.output is None:
                 raise ValueError("backup requires --output directory")

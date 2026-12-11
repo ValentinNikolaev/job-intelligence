@@ -211,12 +211,16 @@ class ApplicationLifecycle:
         if observed_on is not None:
             event["observed_on"] = observed_on
         files["receipt.json"] = _json({"schema_version": 1, "vacancy_id": str(vacancy["_id"]), **event})
+        from .artifact_blobs import save_artifact
+
         with self.store.lease("application-lifecycle:record-submission"):
             _, events = self._log(str(vacancy["_id"]))
             if any(e["kind"] == "submission" and e["submission_id"] != submission_id and
                    e["occurred_on"] == sent_on and e["artifacts"] == event["artifacts"] for e in events):
                 raise ValueError("identical submission already recorded; reuse its submission ID")
             self._bundle(destination, files)
+            for raw in files.values():
+                save_artifact(self.store, raw)
             return self._append(vacancy, event)
 
     def record_company_inquiry(self, *, company_key: str, company: str, inquiry_id: str,

@@ -15,14 +15,17 @@ from unittest.mock import patch
 
 from pymongo import MongoClient
 
+from jobintel.artifact_blobs import CHUNK_SIZE, load_artifact, save_artifact
 from jobintel.backup import (
     _allowed,
     _artifact_bytes,
     _filesystem_path,
     _project_files,
     _safe_archive_name,
+    _validate_artifact_references,
     create_backup,
     create_yaml_backup,
+    recover_application_artifacts,
     restore_backup,
     verify_backup,
 )
@@ -100,6 +103,77 @@ class BackupTests(unittest.TestCase):
             self.assertTrue(report["ok"])
             self.assertGreaterEqual(report["objects_checked"], 3)
             self.assertEqual("2026-09-21T11:00:00Z", result["manifest"]["sheets"]["captured_at"])
+
+    def test_clean_checkout_backs_up_and_recovers_unpublished_application_bytes(self) -> None:
+        from datetime import date
+        from jobintel.application_lifecycle import ApplicationLifecycle
+        from jobintel.storage_bridge import record_package
+        from tests.test_application_lifecycle import MemoryStore
+
+        with tempfile.TemporaryDirectory() as temporary:
+            author = self._root(temporary)
+            clean = author.parent / "clean"
+            clean.mkdir()
+            store = MemoryStore()
+            path = author / "registry/jobs/example-job/application/cv.md"
+            path.parent.mkdir(parents=True)
+            sent = b"Original sent bytes" + bytes((13, 10)) + b"x" * CHUNK_SIZE
+            path.write_bytes(sent)
+            app = ApplicationLifecycle(author, store=store, today=date(2026, 9, 22))
+            submission = app.record_submission("v1", submission_id="sent-1", sent_on="2026-09-01",
+                                               artifacts=[path], confirmed=True)
+            current = b"New reviewed draft" + bytes((10,))
+            path.write_bytes(current)
+            (path.parent / "~$cv.docx").write_bytes(b"temporary")
+            store.get_by_directory = lambda *args, **kwargs: store.vacancies[0]
+            with patch("jobintel.storage_bridge.get_store", return_value=store), patch(
+                "jobintel.storage_bridge.mutation", return_value=contextlib.nullcontext(store),
+            ), patch("jobintel.storage_bridge.project_root", return_value=author):
+                record_package(path.parents[1], path.parent)
+            receipts = store.list("artifact_manifests")[0]["files"]
+            self.assertEqual(1, len(receipts))
+            receipt = receipts[0]
+            backup_store = SnapshotStore()
+            snapshot = backup_store.snapshot()
+            for collection in ("artifact_manifests", "operational_logs"):
+                snapshot["collections"][collection] = {"documents": store.list(collection), "indexes": []}
+            backup_store.snapshot = lambda: snapshot
+
+            with patch("jobintel.backup._project_files", return_value=[]), patch(
+                "jobintel.backup._git_revision", return_value="fixture",
+            ):
+                result = create_backup(backup_store, clean, author.parent / "out")
+            self.assertTrue(result["verification"]["ok"])
+            self.assertEqual(3, result["manifest"]["artifact_references"]["recovered_files"])
+            self.assertFalse((clean / receipt["path"]).exists())
+            with self.assertRaises((OSError, ValueError)):
+                _validate_artifact_references(snapshot, clean)
+
+            dry_run = recover_application_artifacts(backup_store, clean)
+            self.assertFalse(dry_run["applied"])
+            self.assertEqual(3, len(dry_run["files"]))
+            with patch("jobintel.backup.subprocess.run", return_value=type("Result", (), {"stdout": b""})()):
+                recovered = recover_application_artifacts(backup_store, clean, apply=True)
+            self.assertEqual(dry_run["files"], recovered["files"])
+            self.assertEqual(current, (clean / receipt["path"]).read_bytes())
+            self.assertEqual(sent, (clean / submission["snapshot"] / submission["artifacts"][0]["snapshot"]).read_bytes())
+            self.assertEqual([], recover_application_artifacts(backup_store, clean)["files"])
+            _validate_artifact_references(snapshot, clean)
+            (clean / receipt["path"]).write_bytes(b"modified after restore")
+            with self.assertRaisesRegex(ValueError, "checksum differs"):
+                _validate_artifact_references(snapshot, clean)
+
+    def test_corrupt_content_addressed_chunk_fails_closed(self) -> None:
+        from tests.test_application_lifecycle import MemoryStore
+
+        store = MemoryStore()
+        artifact = save_artifact(store, b"x" * (CHUNK_SIZE + 1))
+        blobs = {doc["_id"]: doc for doc in store.list("operational_logs")}
+        self.assertEqual(b"x" * (CHUNK_SIZE + 1), load_artifact(blobs, artifact["sha256"], artifact["size"]))
+        last = next(doc for key, doc in blobs.items() if key.endswith(":1"))
+        last["payload"]["bytes"] = b"y"
+        with self.assertRaisesRegex(ValueError, "checksum mismatch"):
+            load_artifact(blobs, artifact["sha256"], artifact["size"])
 
     def test_project_snapshot_includes_agent_and_github_configuration(self) -> None:
         self.assertTrue(
