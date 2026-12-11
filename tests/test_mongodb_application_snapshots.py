@@ -246,6 +246,10 @@ class MongoApplicationSnapshotTests(unittest.TestCase):
         with patch("jobintel.storage_bridge.get_store", return_value=self.store), patch("jobintel.cli._analysis_is_current", return_value=True):
             report = _preflight_preparation(args, {}, self.root, self.registry)
             self.assertEqual(5, len(report["vacancies"]))
+            self.assertEqual(
+                [f"fixture-{number}" for number in range(1, 6)],
+                [row["vacancy_binding"]["vacancy_id"] for row in report["vacancies"]],
+            )
             for name in directories:
                 directory = self.registry / "jobs" / name
                 draft = self.root / ".codex-work" / "application" / name

@@ -30,7 +30,7 @@ For application preparation, resolve the `preparation` section of
 `config/application-profile.yaml`. Use its candidate paths, evidence bank, career
 scope, aliases, reviewed clarifications and CV filename owner. Read voice sources
 from `config/application-review.yaml`. Copy preflight's exact
-`preparation_context_version` into every new schema-3 quality draft; do not update
+`preparation_context_version` and the selected row's `vacancy_binding` into every new schema-3 quality draft; do not update
 an old draft's identity without reviewing it under a new preflight.
 
 Obey `AGENTS.md` first. Never call the OpenAI Platform API from repository code. Use the model already selected for the active Codex task and never claim to have switched models from inside the task.

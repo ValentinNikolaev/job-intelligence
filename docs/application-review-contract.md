@@ -11,6 +11,8 @@ reuse available agents rather than starting another delegation wave.
 Resolve preparation settings from `config/application-profile.yaml` and voice sources
 from `config/application-review.yaml`. New schema-3 `quality.yaml` drafts must copy
 the exact `preparation_context_version` returned by the selected batch's preflight.
+Every draft also records the exact `vacancy_binding` from its own preflight row.
+The cover-letter review basis includes that binding so a changed source requires a new review.
 Validation and publication reject missing or changed context before publication;
 never attach a current identity to an old draft to make it eligible. The manifest
 records this identity for each newly published document. A single-document refresh

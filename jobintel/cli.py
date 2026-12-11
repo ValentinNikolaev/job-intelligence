@@ -23,6 +23,7 @@ from .applications import (
     CodexApplicationDraftClient,
     HostMarkdownDocxConverter,
     PreparationSummary,
+    application_vacancy_binding,
     resolve_job_directories,
     validate_application_draft,
 )
@@ -1553,6 +1554,7 @@ def _preflight_preparation(
                 "analysis_model": match.get("model"),
                 "analysis_analyzed_at": match.get("analyzed_at"),
                 "snapshot": str(snapshot),
+                "vacancy_binding": application_vacancy_binding(snapshot),
                 "hard_rejection_bypassed_by_user": hard_rejection_bypassed,
             })
         except Exception as exc:

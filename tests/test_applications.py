@@ -531,7 +531,7 @@ class ApplicationTests(unittest.TestCase):
 
         from tests.application_review_fixtures import add_letter_review
         draft, package, quality = self.v2_letter_draft()
-        add_letter_review(self.project, draft, quality, package)
+        add_letter_review(self.project, draft, quality, package, self.directory)
         (draft / "cover-letter.md").write_text(package["cover_letter_markdown"], encoding="utf-8")
         client = CodexApplicationDraftClient(draft, model="test-model", document="cover-letter")
         generator = self._generator(client, RealFixtureConverter(), document="cover-letter")
@@ -550,6 +550,29 @@ class ApplicationTests(unittest.TestCase):
         self.assertTrue(generator.is_current(self.directory))
         exported.write_bytes(b"corrupted after validation")
         self.assertFalse(generator.is_current(self.directory))
+
+    def test_reviewed_draft_cannot_be_reused_for_another_vacancy(self):
+        from jobintel.applications import validate_application_draft
+        from tests.application_review_fixtures import add_letter_review
+
+        draft, package, quality = self.v2_letter_draft()
+        add_letter_review(self.project, draft, quality, package, self.directory)
+        (draft / "cover-letter.md").write_text(package["cover_letter_markdown"], encoding="utf-8")
+        validate_application_draft(self.directory, draft, document="cover-letter")
+
+        other = self.directory.with_name("another-vacancy")
+        other.mkdir()
+        (other / "job.md").write_bytes((self.directory / "job.md").read_bytes())
+        meta = yaml.safe_load((self.directory / "meta.yaml").read_text(encoding="utf-8"))
+        meta["id"] = "another-vacancy"
+        (other / "meta.yaml").write_text(yaml.safe_dump(meta), encoding="utf-8")
+        with self.assertRaisesRegex(ApplicationError, "vacancy_binding"):
+            validate_application_draft(other, draft, document="cover-letter")
+        client = CodexApplicationDraftClient(draft, model="test-model", document="cover-letter")
+        generator = self._generator(client, FakeConverter(), document="cover-letter")
+        with self.assertRaisesRegex(ApplicationError, "vacancy_binding"):
+            generator.generate_directory(other)
+        self.assertFalse((other / "application").exists())
 
     def test_new_publication_rejects_legacy_quality_contract(self):
         draft = self.project / "legacy-draft"
@@ -651,7 +674,7 @@ class ApplicationTests(unittest.TestCase):
         from tests.application_review_fixtures import add_letter_review
         from tests.test_document_quality import write_docx
         draft, package, quality = self.v2_letter_draft()
-        add_letter_review(self.project, draft, quality, package)
+        add_letter_review(self.project, draft, quality, package, self.directory)
         class ReviewedConverter:
             def convert(self, source, target):
                 write_docx(target, source.read_text(encoding="utf-8").splitlines())

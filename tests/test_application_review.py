@@ -165,7 +165,7 @@ class ApplicationReviewTests(unittest.TestCase):
         self.addCleanup(fixture.temp.cleanup)
         self.addCleanup(fixture.doCleanups)
         draft, package, quality = fixture.v2_letter_draft()
-        add_letter_review(fixture.project, draft, quality, package)
+        add_letter_review(fixture.project, draft, quality, package, fixture.directory)
         ledger = yaml.safe_load((draft / 'claims.yaml').read_text(encoding='utf-8'))
         return fixture.project, draft, quality, package, ledger
 
