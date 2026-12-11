@@ -225,7 +225,7 @@ class AccountScriptTests(unittest.TestCase):
                 receipt = verify_restored_backup.verify_restored_backup(backup, "jobintel_restore_test", root / "restored", context=context)
             self.assertEqual("success", receipt["state"])
             self.assertEqual(before, dict(os.environ))
-            factory.assert_called_once_with(environment["JOBINTEL_TEST_MONGODB_URI"], "jobintel_restore_test")
+            factory.assert_called_once_with(environment["JOBINTEL_TEST_MONGODB_URI"], "jobintel_restore_test", direct_connection=True)
             store.close.assert_called_once()
             self.assertFalse((restored / "config/accounts.yaml").exists())
 

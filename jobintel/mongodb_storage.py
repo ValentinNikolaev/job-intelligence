@@ -47,6 +47,7 @@ class MongoStore:
         *,
         lease_seconds: float = DEFAULT_LEASE_SECONDS,
         client: MongoClient[Mapping[str, Any]] | None = None,
+        direct_connection: bool | None = None,
     ) -> None:
         if not uri.strip():
             raise StorageConfigurationError("MongoDB URI must not be empty")
@@ -56,12 +57,14 @@ class MongoStore:
             raise StorageConfigurationError("a system MongoDB database cannot be used")
         if lease_seconds <= 0:
             raise StorageConfigurationError("lease_seconds must be positive")
+        options = {} if direct_connection is None else {"directConnection": direct_connection}
         self.client = client or MongoClient(
             uri,
             appname="job-intelligence",
             tz_aware=True,
             serverSelectionTimeoutMS=5_000,
             connectTimeoutMS=5_000,
+            **options,
         )
         self.database = self.client[database_name]
         self.database_name = database_name

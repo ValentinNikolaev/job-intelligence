@@ -162,10 +162,12 @@ def _run_storage(args, root: Path, context: AccountContext):
                 raise ValueError("restore requires --input and an isolated jobintel_test_/jobintel_restore_ database")
             from .mongodb_storage import MongoStore
             from .backup import restore_backup
-            uri = bridge.resource_environment(context).get("JOBINTEL_TEST_MONGODB_URI", "")
-            if not uri:
-                raise ValueError("restore requires a separate JOBINTEL_TEST_MONGODB_URI; production URI is never used")
-            store = MongoStore(uri, args.database)
+            from .restore_target import require_test_replica_set, validate_test_uri
+            environment = bridge.resource_environment(context)
+            uri = environment.get("JOBINTEL_TEST_MONGODB_URI", "")
+            validate_test_uri(uri, environment.get("MONGODB_URI", ""))
+            store = MongoStore(uri, args.database, direct_connection=True)
+            require_test_replica_set(store)
             result = restore_backup(store, args.input, artifact_output=args.artifact_output)
         _write(args.output, result)
         if args.operation == "plan":
