@@ -146,8 +146,8 @@ def build_sync_plan(
 
     operations: list[dict[str, Any]] = []
     conflicts: list[dict[str, Any]] = []
-    excluded_ids = {
-        _text(item.get("application_id"))
+    exclusions = {
+        _text(item.get("application_id")): item
         for item in source["coverage"].get("confirmed_without_package_records", [])
         if isinstance(item, Mapping) and _text(item.get("application_id"))
     }
@@ -186,7 +186,8 @@ def build_sync_plan(
             "before": before,
             "cells": changed,
         })
-    for application_id in sorted(excluded_ids):
+    deletable_ids: set[str] = set()
+    for application_id, exclusion in sorted(exclusions.items()):
         row = rows_by_id.get(application_id)
         if row is None:
             continue
@@ -194,6 +195,20 @@ def build_sync_plan(
             conflicts.append({"application_id": application_id, "row_index": row["row_index"],
                               "reason": "excluded_application_has_manual_data"})
             continue
+        if _has_unmanaged_data(row, APPLICATION_HEADERS):
+            conflicts.append({"application_id": application_id, "row_index": row["row_index"],
+                              "reason": "excluded_application_has_unmanaged_data_or_unknown_coverage"})
+            continue
+        try:
+            saved_revision = _revision(exclusion.get("source_revision"), "excluded application source_revision")
+            observed_revision = _observed_revision(row["cells"].get("source_revision"))
+            if not observed_revision or observed_revision > saved_revision:
+                raise SheetsSyncError("application exclusion is stale or unverified")
+        except SheetsSyncError:
+            conflicts.append({"application_id": application_id, "row_index": row["row_index"],
+                              "reason": "excluded_application_revision_newer_or_unknown"})
+            continue
+        deletable_ids.add(application_id)
         operations.append({"kind": "delete", "application_id": application_id,
                            "row_index": row["row_index"], "before": row["cells"], "cells": {}})
     result = {
@@ -204,7 +219,7 @@ def build_sync_plan(
         "manual_columns": list(MANUAL_COLUMNS),
         "operations": operations,
         "conflicts": conflicts,
-        "history_operations": _history_operations(source["events"], observed.get("history"), excluded_ids),
+        "history_operations": _history_operations(source["events"], observed.get("history"), deletable_ids, conflicts),
         "summary": {
             "inserts": sum(item["kind"] == "insert" for item in operations),
             "updates": sum(item["kind"] == "update" for item in operations),
@@ -329,13 +344,22 @@ def observed_from_google(metadata: Mapping[str, Any], cells: Mapping[str, Any], 
         headers.pop()
     rows = []
     next_row = 2
+    managed_columns = len(APPLICATION_HEADERS if tab == APPLICATION_TAB else HISTORY_COLUMNS)
     for index, raw in enumerate(row_data[1:], start=2):
         values = raw.get("values", [])
         if any(_cell_text(cell) for cell in values):
             next_row = index + 1
         mapped = {header: _cell_text(values[column]) if column < len(values) else "" for column, header in enumerate(headers) if header}
         if any(mapped.values()):
-            rows.append({"row_index": index, "cells": mapped})
+            unmanaged = any(
+                bool(cell.get("note") or cell.get("textFormatRuns"))
+                or (column >= managed_columns and bool(
+                    cell.get("userEnteredValue") or cell.get("effectiveValue")
+                    or cell.get("userEnteredFormat") or cell.get("dataValidation")
+                ))
+                for column, cell in enumerate(values)
+            )
+            rows.append({"row_index": index, "cells": mapped, "unmanaged_data": unmanaged})
     return {"schema_version": 1, "spreadsheet_id": _text(metadata.get("spreadsheetId")),
             "sheet_id": properties["sheetId"], "grid_properties": properties.get("gridProperties"),
             "grid_sha256": _sha256(data), "headers": headers, "rows": rows, "next_row": next_row,
@@ -631,7 +655,15 @@ def _event(value: Any) -> dict[str, Any]:
     return dict(item)
 
 
-def _history_operations(events: list[dict[str, Any]], observed: Any, excluded_ids: set[str] | None = None) -> list[dict[str, Any]]:
+def _has_unmanaged_data(row: Mapping[str, Any], managed: tuple[str, ...]) -> bool:
+    return row.get("unmanaged_data") is not False or any(
+        _text(value) for key, value in row["cells"].items() if key not in managed
+    )
+
+
+def _history_operations(
+    events: list[dict[str, Any]], observed: Any, deletable_ids: set[str], conflicts: list[dict[str, Any]],
+) -> list[dict[str, Any]]:
     existing: dict[str, dict[str, Any]] = {}
     if observed is not None:
         history = _observed_history(_mapping(observed, "observed history"))
@@ -652,9 +684,13 @@ def _history_operations(events: list[dict[str, Any]], observed: Any, excluded_id
             raise SheetsSyncError(f"observed history conflicts with immutable event_id: {event['event_id']}")
         else:
             operations.append({"kind": "noop", "event_id": event["event_id"], "row_index": row["row_index"], "before": row["cells"], "cells": {}})
-    if excluded_ids:
+    if deletable_ids:
         for event_id, row in existing.items():
-            if _text(row["cells"].get("application_id")) in excluded_ids:
+            if _text(row["cells"].get("application_id")) in deletable_ids:
+                if _has_unmanaged_data(row, HISTORY_COLUMNS):
+                    conflicts.append({"event_id": event_id, "row_index": row["row_index"],
+                                      "reason": "excluded_history_has_unmanaged_data_or_unknown_coverage"})
+                    continue
                 operations.append({"kind": "delete", "event_id": event_id,
                                    "row_index": row["row_index"], "before": row["cells"], "cells": {}})
     return operations
@@ -686,7 +722,7 @@ def _observed_sheet(value: Mapping[str, Any], *, expected_headers: tuple[str, ..
             raise SheetsSyncError("observed row_index must be a unique positive integer")
         indices.add(index)
         cells = _mapping(row.get("cells"), "observed cells")
-        normalized_rows.append({"row_index": index, "cells": dict(cells)})
+        normalized_rows.append({"row_index": index, "cells": dict(cells), "unmanaged_data": row.get("unmanaged_data")})
     return {"headers": headers, "rows": normalized_rows, "sheet_revision": _text(value.get("sheet_revision")) or None}
 
 

@@ -109,7 +109,7 @@ class AccountScriptTests(unittest.TestCase):
                     credentials.assert_not_called()
                 delivery = ["--outbox-file", str(root / "missing"), "--sent-dir", str(root / "sent"), "--receipt-dir", str(root / "receipts"), *common]
                 with patch.object(deliver_telegram_outbox, "load_notification") as payload, patch.object(deliver_telegram_outbox, "notification_config") as credentials:
-                    self.assertEqual(2, asyncio.run(deliver_telegram_outbox._main(delivery)))
+                    self.assertEqual(2, deliver_telegram_outbox.main(delivery))
                     payload.assert_not_called()
                     credentials.assert_not_called()
                 restore = ["--input", str(root / "missing"), "--database", "jobintel_restore_test", "--artifact-output", str(root / "restore"), "--output", str(root / "receipt.json"), *common]
@@ -138,7 +138,7 @@ class AccountScriptTests(unittest.TestCase):
             base = root / "notifications/telegram"
             arguments = ["--project-root", str(root), "--outbox-file", str(base / "outbox/item.json"), "--sent-dir", str(base / "sent"), "--receipt-dir", str(root / "foreign")]
             with patch.object(deliver_telegram_outbox, "load_notification") as payload, patch.object(deliver_telegram_outbox, "send_message_once") as send:
-                self.assertEqual(2, asyncio.run(deliver_telegram_outbox._main(arguments)))
+                self.assertEqual(2, deliver_telegram_outbox.main(arguments))
                 payload.assert_not_called()
                 send.assert_not_called()
                 self.assertFalse((root / "foreign").exists())
@@ -154,13 +154,35 @@ class AccountScriptTests(unittest.TestCase):
             arguments = ["--project-root", str(root), "--account=current", "--outbox-file", str(outbox), "--sent-dir", str(base / "sent"), "--receipt-dir", str(base / "receipts")]
             notification = {"notification_id": "synthetic", "initiator": "test", "items": []}
             with patch.object(deliver_telegram_outbox, "load_notification", return_value=notification), patch.object(deliver_telegram_outbox, "undelivered_items", return_value=[]), patch.object(deliver_telegram_outbox, "notification_config") as credentials, patch.object(deliver_telegram_outbox, "send_message_once") as send:
-                self.assertEqual(0, asyncio.run(deliver_telegram_outbox._main(arguments)))
+                self.assertEqual(0, deliver_telegram_outbox.main(arguments))
                 credentials.assert_not_called()
                 send.assert_not_called()
             self.assertFalse(outbox.exists())
             receipt = json.loads((base / "sent/item.json").read_text(encoding="utf-8"))
             self.assertEqual("duplicate_skipped", receipt["delivery_status"])
             self.assertEqual([], receipt["delivered_vacancy_ids"])
+
+    def test_confirmed_telegram_receipt_never_invokes_transport(self):
+        with TemporaryDirectory() as temporary, patch.dict(os.environ, {}, clear=True):
+            root = Path(temporary)
+            seed_account(root)
+            base = root / "notifications/telegram"
+            outbox = base / "outbox/item.json"
+            outbox.parent.mkdir(parents=True)
+            outbox.write_text("synthetic", encoding="utf-8")
+            args = ["--project-root", str(root), "--outbox-file", str(outbox), "--sent-dir", str(base / "sent"),
+                    "--receipt-dir", str(base / "receipts"), "--confirmed-message-id", "42"]
+            item = {"vacancy_id": "fixture"}
+            notification = {"notification_id": "synthetic", "initiator": "test", "items": [item]}
+            with patch.object(deliver_telegram_outbox, "load_notification", return_value=notification), patch.object(
+                deliver_telegram_outbox, "undelivered_items", return_value=[item],
+            ), patch.object(deliver_telegram_outbox, "send_message_once") as transport:
+                self.assertEqual(0, deliver_telegram_outbox.main(args))
+                transport.assert_not_called()
+            receipt = json.loads((base / "sent/item.json").read_text(encoding="utf-8"))
+            self.assertEqual("sent", receipt["delivery_status"])
+            self.assertEqual(42, receipt["telegram_message_id"])
+            self.assertFalse(outbox.exists())
 
     def test_delivery_passes_selected_root_to_credentials_and_transport(self):
         with TemporaryDirectory() as temporary, patch.dict(os.environ, {}, clear=True):
@@ -174,7 +196,13 @@ class AccountScriptTests(unittest.TestCase):
             item = {"vacancy_id": "synthetic-id"}
             notification = {"notification_id": "synthetic", "initiator": "test", "items": [item]}
             with patch.object(deliver_telegram_outbox, "load_notification", return_value=notification), patch.object(deliver_telegram_outbox, "undelivered_items", return_value=[item]), patch.object(deliver_telegram_outbox, "render_notification_message", return_value="Synthetic message"), patch.object(deliver_telegram_outbox, "notification_config", return_value=("synthetic-token", "synthetic-chat")) as credentials, patch.object(deliver_telegram_outbox, "send_message_once", new=AsyncMock(return_value=({"result": {"message_id": 42}}, True))) as send:
-                self.assertEqual(0, asyncio.run(deliver_telegram_outbox._main(arguments)))
+                def run_mock_transport(coroutine):
+                    with self.assertRaises(StopIteration) as completed:
+                        coroutine.send(None)
+                    return completed.exception.value
+
+                with patch.object(deliver_telegram_outbox.asyncio, "run", side_effect=run_mock_transport):
+                    self.assertEqual(0, deliver_telegram_outbox.main(arguments))
                 credentials.assert_called_once_with(context=context)
                 self.assertEqual(context.project_root, send.await_args.kwargs["repository_root"])
                 self.assertEqual(base / "receipts", send.await_args.kwargs["receipt_dir"])
@@ -225,7 +253,7 @@ class AccountScriptTests(unittest.TestCase):
                 receipt = verify_restored_backup.verify_restored_backup(backup, "jobintel_restore_test", root / "restored", context=context)
             self.assertEqual("success", receipt["state"])
             self.assertEqual(before, dict(os.environ))
-            factory.assert_called_once_with(environment["JOBINTEL_TEST_MONGODB_URI"], "jobintel_restore_test")
+            factory.assert_called_once_with(environment["JOBINTEL_TEST_MONGODB_URI"], "jobintel_restore_test", direct_connection=True)
             store.close.assert_called_once()
             self.assertFalse((restored / "config/accounts.yaml").exists())
 

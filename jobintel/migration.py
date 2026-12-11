@@ -134,19 +134,25 @@ def project_vacancy_history(
     if not vacancy_id:
         raise ValueError("vacancy record requires an existing vacancy UUID")
     relevant = [dict(item) for item in manual_events if str(item.get("vacancy_id") or "") == vacancy_id]
-    manual_by_key: dict[tuple[str, str, str], dict[str, Any]] = {}
-    manual_order_by_key: dict[tuple[str, str, str], int] = {}
+    manual_by_key: dict[tuple[str, str, str], list[tuple[int, dict[str, Any]]]] = defaultdict(list)
     for manual_order, item in enumerate(relevant):
         key = (
             str(item.get("changed_at") or ""),
             str(item.get("from_status") or ""),
             str(item.get("to_status") or ""),
         )
-        manual_by_key[key] = item
-        manual_order_by_key[key] = manual_order
+        manual_by_key[key].append((manual_order, item))
 
     events: list[dict[str, Any]] = []
-    consumed: set[tuple[str, str, str]] = set()
+    consumed: set[int] = set()
+    occurrences: Counter[tuple[str, str, str]] = Counter()
+
+    def next_event_id(key: tuple[str, str, str]) -> str:
+        occurrence = occurrences[key]
+        occurrences[key] += 1
+        original = status_event_id(vacancy_id, *key)
+        return stable_id("jobintel:status-event-occurrence:v1", original, occurrence) if occurrence else original
+
     previous = ""
     history = meta.get("status_history") or []
     if not isinstance(history, list):
@@ -159,10 +165,12 @@ def project_vacancy_history(
         if not status or not recorded_at:
             raise ValueError(f"incomplete status_history item for {vacancy_id}")
         key = (recorded_at, previous, status)
-        audit = manual_by_key.get(key)
-        if audit is not None:
-            consumed.add(key)
-        event_id = status_event_id(vacancy_id, recorded_at, previous, status)
+        candidates = manual_by_key.get(key, [])
+        occurrence = occurrences[key]
+        manual_order, audit = candidates[occurrence] if occurrence < len(candidates) else (None, None)
+        if manual_order is not None:
+            consumed.add(manual_order)
+        event_id = next_event_id(key)
         event = {
             "_id": event_id,
             "schema_version": 1,
@@ -184,7 +192,7 @@ def project_vacancy_history(
             ),
             "source": "status_history+manual_status_log" if audit else "status_history",
             "ordinal": ordinal,
-            "manual_order": manual_order_by_key.get(key),
+            "manual_order": manual_order,
         }
         events.append(event)
         previous = status
@@ -197,12 +205,12 @@ def project_vacancy_history(
             str(audit.get("from_status") or ""),
             str(audit.get("to_status") or ""),
         )
-        if key in consumed:
+        if manual_order in consumed:
             continue
         recorded_at, from_status, status = key
         if not recorded_at or not status:
             continue
-        event_id = status_event_id(vacancy_id, recorded_at, from_status, status)
+        event_id = next_event_id(key)
         events.append(
             {
                 "_id": event_id,
@@ -987,6 +995,32 @@ def _git_revision(root: Path) -> str:
     return result.stdout.strip()
 
 
+def validate_import_plan(plan: Mapping[str, Any]) -> tuple[Mapping[str, Any], Mapping[str, Any]]:
+    manifest = plan.get("manifest")
+    collections = plan.get("collections")
+    if (plan.get("schema_version") != MIGRATION_SCHEMA_VERSION
+            or not isinstance(manifest, Mapping) or not isinstance(collections, Mapping)
+            or manifest.get("schema_version") != MIGRATION_SCHEMA_VERSION):
+        raise ValueError("invalid migration plan")
+    if manifest.get("blocked"):
+        raise ValueError("migration plan contains blocked integrity issues")
+    counts = {}
+    for collection, documents in collections.items():
+        if not isinstance(collection, str) or not isinstance(documents, list):
+            raise ValueError("migration collections must be named lists")
+        identifiers = [document.get("_id") if isinstance(document, Mapping) else None for document in documents]
+        if any(not isinstance(key, str) or not key for key in identifiers) or len(set(identifiers)) != len(identifiers):
+            raise ValueError(f"migration collection has invalid or duplicate IDs: {collection}")
+        counts[collection] = len(documents)
+    digest = hashlib.sha256(_canonical_json(collections)).hexdigest()
+    revision = manifest.get("git_revision")
+    if (not isinstance(revision, str) or manifest.get("counts") != counts
+            or manifest.get("plan_sha256") != digest
+            or manifest.get("plan_id") != stable_id("jobintel:migration-plan:v1", revision, digest)):
+        raise ValueError("migration plan identity, counts or checksum do not match its contents")
+    return manifest, collections
+
+
 def import_plan(
     store: DocumentStore,
     plan: Mapping[str, Any],
@@ -997,17 +1031,11 @@ def import_plan(
     """Import a plan idempotently, retaining progress between batches."""
     if batch_size < 1:
         raise ValueError("batch_size must be positive")
-    manifest = plan.get("manifest")
-    collections = plan.get("collections")
-    if not isinstance(manifest, Mapping) or not isinstance(collections, Mapping):
-        raise ValueError("invalid migration plan")
-    if manifest.get("blocked"):
-        raise ValueError("migration plan contains blocked integrity issues")
-    counts = {str(name): len(docs) for name, docs in collections.items() if isinstance(docs, list)}
+    manifest, collections = validate_import_plan(plan)
     result: dict[str, Any] = {
         "plan_id": manifest.get("plan_id"),
         "dry_run": dry_run,
-        "planned": counts,
+        "planned": dict(manifest["counts"]),
         "inserted": Counter(),
         "unchanged": Counter(),
         "conflicts": [],
@@ -1018,50 +1046,50 @@ def import_plan(
         return result
 
     owner = f"migration:{manifest['plan_id']}"
-    lease = store.lease(owner)
-    with lease:
-        for collection in sorted(collections):
-            documents = collections[collection]
-            if not isinstance(documents, list):
-                raise ValueError(f"migration collection must be a list: {collection}")
+    with store.lease(owner):
+        checkpoint = store.get("migration_runs", manifest["plan_id"])
+        if checkpoint and any(checkpoint.get(key) != manifest[key] for key in ("plan_sha256", "git_revision")):
+            raise ValueError("migration checkpoint belongs to a different plan")
+        pending = {}
+        for collection, documents in sorted(collections.items()):
             existing = {str(item["_id"]): item for item in store.list(collection)}
-            for offset in range(0, len(documents), batch_size):
-                batch = documents[offset : offset + batch_size]
-                missing: list[dict[str, Any]] = []
-                for raw in batch:
-                    document = dict(raw)
-                    key = str(document["_id"])
-                    previous = existing.get(key)
-                    if previous is None:
-                        missing.append(document)
-                        continue
-                    expected = dict(document)
-                    expected.pop("_id")
-                    previous_payload = _storage_payload(previous)
-                    if _canonical_json(previous_payload) == _canonical_json(expected):
-                        result["unchanged"][collection] += 1
-                    else:
-                        result["conflicts"].append({"collection": collection, "_id": key})
-                if missing:
-                    bulk_insert = getattr(store, "insert_batch", None)
-                    if callable(bulk_insert):
-                        inserted = int(bulk_insert(collection, missing))
-                        if inserted != len(missing):
-                            raise ValueError(
-                                f"bulk insert count mismatch for {collection}: {inserted} != {len(missing)}"
-                            )
-                    else:
-                        with store.transaction():
-                            for document in missing:
-                                payload = dict(document)
-                                key = str(payload.pop("_id"))
-                                store.put(collection, key, payload, expected_revision=0)
-                    result["inserted"][collection] += len(missing)
-                _record_progress(store, manifest, collection, min(offset + batch_size, len(documents)), len(documents))
+            missing = []
+            for document in documents:
+                key = document["_id"]
+                previous = existing.get(key)
+                if previous is None:
+                    missing.append(document)
+                elif _canonical_json(_storage_payload(previous)) == _canonical_json({k: v for k, v in document.items() if k != "_id"}):
+                    result["unchanged"][collection] += 1
+                else:
+                    result["conflicts"].append({"collection": collection, "_id": key})
+            pending[collection] = missing
+        if result["conflicts"]:
+            raise ValueError(f"migration conflicts with {len(result['conflicts'])} existing documents")
+        for collection, missing in pending.items():
+            total = len(collections[collection])
+            for offset in range(0, len(missing), batch_size):
+                batch = missing[offset : offset + batch_size]
+                bulk_insert = getattr(store, "insert_batch", None)
+                if callable(bulk_insert):
+                    inserted = int(bulk_insert(collection, batch))
+                    if inserted != len(batch):
+                        raise ValueError(f"bulk insert count mismatch for {collection}: {inserted} != {len(batch)}")
+                else:
+                    with store.transaction():
+                        for document in batch:
+                            payload = dict(document)
+                            key = str(payload.pop("_id"))
+                            store.put(collection, key, payload, expected_revision=0)
+                result["inserted"][collection] += len(batch)
+                completed = result["unchanged"][collection] + result["inserted"][collection]
+                _record_progress(store, manifest, collection, completed, total)
+        if pending and (result["inserted"] or not checkpoint or checkpoint.get("status") != "complete"):
+            collection = next(reversed(pending))
+            total = len(collections[collection])
+            _record_progress(store, manifest, collection, total, total, complete=True)
     result["inserted"] = dict(result["inserted"])
     result["unchanged"] = dict(result["unchanged"])
-    if result["conflicts"]:
-        raise ValueError(f"migration conflicts with {len(result['conflicts'])} existing documents")
     return result
 
 
@@ -1071,6 +1099,8 @@ def _record_progress(
     collection: str,
     completed: int,
     total: int,
+    *,
+    complete: bool = False,
 ) -> None:
     key = str(manifest["plan_id"])
     previous = store.get("migration_runs", key)
@@ -1081,7 +1111,7 @@ def _record_progress(
         "collection": collection,
         "completed": completed,
         "total": total,
-        "status": "complete" if completed == total else "running",
+        "status": "complete" if complete else "running",
     }
     store.put(
         "migration_runs",
@@ -1124,12 +1154,19 @@ def reconcile(store: DocumentStore, plan: Mapping[str, Any]) -> dict[str, Any]:
     return report
 
 
-def _complete_package_locator(application: Mapping[str, Any], root: Path) -> str | None:
+def _complete_package_locator(
+    application: Mapping[str, Any], root: Path, application_directory: str = "application",
+) -> str | None:
     """Return a package link when the default documents exist; letters are optional."""
     directory = str(application.get("directory") or "")
     if not directory or Path(directory).name != directory or "/" in directory or "\\" in directory:
         return None
-    package = root / "registry" / "jobs" / directory / "application"
+    if (not application_directory or application_directory in {".", ".."}
+            or Path(application_directory).name != application_directory or "\\" in application_directory):
+        raise ValueError(f"invalid application directory for {directory}")
+    locator = str(application.get("package_locator") or "")
+    package_relative = f"registry/jobs/{directory}/{application_directory}"
+    package = root / package_relative
     if all((package / filename).is_file() for filename in _COMPLETE_PACKAGE_FILES):
         manifest = yaml.safe_load((package / "manifest.yaml").read_text(encoding="utf-8"))
         current_documents = {"cv", "analysis", "interview-preparation"}
@@ -1137,10 +1174,10 @@ def _complete_package_locator(application: Mapping[str, Any], root: Path) -> str
             current_documents.issubset(manifest.get("documents") or {})
             or (_COMPLETE_PACKAGE_FILES - {"manifest.yaml"}).issubset(manifest.get("files") or [])
         ):
-            return str(application.get("package_locator") or (
-                f"{REPOSITORY_URL}/tree/main/registry/jobs/{quote(directory)}/application"
-            ))
-    locator = str(application.get("package_locator") or "")
+            if locator and (application_directory == "application"
+                            or unquote(urlsplit(locator).path).rstrip("/").endswith(f"/{package_relative}")):
+                return locator
+            return f"{REPOSITORY_URL}/tree/main/{quote(package_relative)}"
     url = urlsplit(locator)
     if url.netloc != "github.com" or "/archives/" not in url.path:
         return None
@@ -1155,7 +1192,7 @@ def _complete_package_locator(application: Mapping[str, Any], root: Path) -> str
         names = {
             PurePosixPath(name).name
             for name in bundle.namelist()
-            if f"/{directory}/application/" in f"/{name}"
+            if f"/{directory}/{application_directory}/" in f"/{name}"
         }
     return locator if _COMPLETE_PACKAGE_FILES.issubset(names) else None
 
@@ -1164,17 +1201,27 @@ def export_applications(
     source: Mapping[str, Any] | DocumentStore, *, package_root: Path | None = None
 ) -> dict[str, Any]:
     """Return the stable Sheets input and explicit coverage exceptions."""
+    vacancies = []
     if isinstance(source, Mapping):
         documents = source.get("collections", {}).get("applications", [])
         events = source.get("collections", {}).get("status_events", [])
         logs = source.get("collections", {}).get("operational_logs", [])
+        if package_root is not None:
+            vacancies = source.get("collections", {}).get("vacancies", [])
     else:
         documents = source.list("applications")
         events = source.list("status_events")
         logs = source.list("operational_logs")
+        vacancy_ids = sorted({str(item["vacancy_id"]) for item in documents if item.get("vacancy_id")})
+        if package_root is not None and vacancy_ids:
+            vacancies = source.list("vacancies", {"_id": {"$in": vacancy_ids}})
+    application_directories = {
+        str(vacancy["_id"]): str(vacancy["meta"].get("application_directory") or "application").strip()
+        for vacancy in vacancies
+    }
     confirmed: list[dict[str, Any]] = []
     needs_review: list[dict[str, Any]] = []
-    without_package: list[dict[str, str]] = []
+    without_package: list[dict[str, Any]] = []
     for raw in documents:
         item = dict(raw)
         confirmation = item.get("confirmation")
@@ -1182,12 +1229,16 @@ def export_applications(
         if state != "confirmed":
             needs_review.append(_storage_payload(item))
             continue
-        package_locator = _complete_package_locator(item, package_root) if package_root is not None else item.get("package_locator")
+        package_locator = item.get("package_locator")
+        if package_root is not None:
+            application_directory = application_directories.get(str(item.get("vacancy_id")), "application")
+            package_locator = _complete_package_locator(item, package_root, application_directory)
         if package_root is not None and package_locator is None:
             without_package.append({
                 "application_id": str(item.get("application_id") or item.get("_id") or ""),
                 "vacancy_id": str(item.get("vacancy_id") or ""),
                 "directory": str(item.get("directory") or ""),
+                "source_revision": int(item.get("revision") or item.get("source_revision") or 1),
             })
             continue
         salary = item.get("salary") if isinstance(item.get("salary"), Mapping) else {}
@@ -1227,7 +1278,8 @@ def export_applications(
                 verify_inquiry_snapshot(package_root, inquiry)
             except (OSError, ValueError):
                 without_package.append({"application_id": inquiry["application_id"],
-                                        "vacancy_id": "", "directory": inquiry["snapshot"]})
+                                        "vacancy_id": "", "directory": inquiry["snapshot"],
+                                        "source_revision": int(log.get("revision") or 1)})
                 continue
         confirmed.append({
             "entry_type": "company_inquiry", "application_id": inquiry["application_id"],

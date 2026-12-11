@@ -120,7 +120,8 @@ Do not bypass deterministic project commands. Do not hand-edit published registr
    not claim a model switch inside the active task.
 8. The main agent performs one cross-file consistency and claim-grounding pass after
    Wave 2. Before validation, write the required versioned `quality.yaml` receipt with
-   `workflow: two-wave`, the exact preflight `preparation_context_version`, and
+   `workflow: two-wave`, the exact preflight `preparation_context_version`, the vacancy
+   row's `vacancy_binding`, and
    both final-review confirmations. Only for a selected cover letter, also record
    the invoked `$write-cover-letter` skill version and completed workbench, exactly
    two evidence stories pointing to configured candidate sources, and one sourced

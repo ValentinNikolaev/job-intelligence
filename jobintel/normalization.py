@@ -4,6 +4,7 @@ import hashlib
 import re
 import unicodedata
 import uuid
+from collections.abc import Iterable, Mapping
 from urllib.parse import urlsplit, urlunsplit
 
 
@@ -54,6 +55,17 @@ def vacancy_url_variants(value: str) -> tuple[str, ...]:
     if parts.hostname == "job-boards.greenhouse.io":
         variants.add(canonical.replace("job-boards.greenhouse.io", "job-boards.eu.greenhouse.io", 1))
     return tuple(sorted(variants))
+
+
+def first_posting_url(sources: Iterable[Mapping[str, object]]) -> str | None:
+    for source in sources:
+        url = str(source.get("url") or "").strip()
+        try:
+            if canonical_vacancy_url(url):
+                return url
+        except ValueError:
+            continue
+    return None
 
 
 def normalize_location(value: str | None) -> str:

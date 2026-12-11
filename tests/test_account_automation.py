@@ -15,6 +15,8 @@ import zipfile
 
 import yaml
 
+from jobintel.matching import _compact_vacancy, _content_version
+from jobintel.matching_policy import canonical
 from jobintel.models import NormalizedJob
 from jobintel.registry import Registry
 
@@ -83,9 +85,14 @@ class AccountAutomationTests(unittest.TestCase):
                 remote=True, location="Remote EU",
             ))
             jobs[kind] = root / "registry/jobs" / result.directory
-        (jobs["low"] / "match.yaml").write_text(
-            "score: 40\nrecommendation: weak_match\nsummary: Synthetic low score.\n", encoding="utf-8",
-        )
+        low = jobs["low"]
+        job = (low / "job.md").read_text(encoding="utf-8")
+        meta = yaml.safe_load((low / "meta.yaml").read_text(encoding="utf-8"))
+        job_version = _content_version(canonical(_compact_vacancy(meta, job)))
+        (low / "match.yaml").write_text(yaml.safe_dump({
+            "score": 40, "recommendation": "weak_match", "summary": "Synthetic low score.",
+            "job_version": job_version,
+        }), encoding="utf-8")
         (root / "registry/source-api-usage.yaml").write_text(yaml.safe_dump({"sources": {
             "fixture-source": {"total_requests": 5, "last_status": "success", "runs": [
                 {"requests": 5, "fetched": 3, "created": 2, "errors": 0},

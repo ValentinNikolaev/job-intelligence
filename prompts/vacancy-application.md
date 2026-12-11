@@ -439,6 +439,7 @@ thoughtful questions for the company.
 ## Final checks
 
 - Before validating, write `quality.yaml` under its vacancy draft with
+  the exact `vacancy_binding` copied from the selected vacancy's preflight row,
   `schema_version: 3`, `workflow: two-wave`, and final `claim_grounding: true`
   plus `cross_file_consistency: true`. Only when the selected document is a
   cover letter, record the invoked skill name/version, completed workbench,

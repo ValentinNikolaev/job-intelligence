@@ -160,12 +160,13 @@ class MongoApplicationSnapshotTests(unittest.TestCase):
         with patch("jobintel.storage_bridge.get_store", return_value=None):
             self.assertEqual([legacy.resolve()], resolve_job_directories(self.registry, "legacy-id"))
 
-    def test_mongo_selector_validation_preview_and_cv_publication_use_snapshot(self) -> None:
+    def test_mongo_selector_legacy_validation_preview_and_fixture_publication_use_snapshot(self) -> None:
         draft = self._draft()
         with patch("jobintel.storage_bridge.get_store", return_value=self.store):
             self.assertEqual([self.directory], resolve_job_directories(self.registry, "fixture-vacancy"))
             self.assertFalse(self.directory.exists())
-            validate_application_draft(self.directory, draft, document="cv")
+            with self.assertRaisesRegex(ApplicationError, "requires quality schema_version 3"):
+                validate_application_draft(self.directory, draft, document="cv")
             snapshots = list((self.root / ".codex-work" / "vacancy-snapshots" / self.directory.name).glob("*/meta.yaml"))
             self.assertEqual(1, len(snapshots))
             self.assertFalse(self.directory.exists())
@@ -230,7 +231,7 @@ class MongoApplicationSnapshotTests(unittest.TestCase):
         self.assertFalse(payload["ok"])
         self.assertIn("vacancy not found in configured storage: missing", payload["errors"][0])
 
-    def test_five_mongo_only_cv_drafts_preflight_validate_and_publish_independently(self) -> None:
+    def test_five_mongo_only_cv_drafts_preflight_and_read_legacy_fixtures_independently(self) -> None:
         directories = [f"mongo-cv-{number}" for number in range(1, 6)]
         self.store.documents = []
         for number, name in enumerate(directories, start=1):
@@ -246,13 +247,18 @@ class MongoApplicationSnapshotTests(unittest.TestCase):
         with patch("jobintel.storage_bridge.get_store", return_value=self.store), patch("jobintel.cli._analysis_is_current", return_value=True):
             report = _preflight_preparation(args, {}, self.root, self.registry)
             self.assertEqual(5, len(report["vacancies"]))
+            self.assertEqual(
+                [f"fixture-{number}" for number in range(1, 6)],
+                [row["vacancy_binding"]["vacancy_id"] for row in report["vacancies"]],
+            )
             for name in directories:
                 directory = self.registry / "jobs" / name
                 draft = self.root / ".codex-work" / "application" / name
                 draft.mkdir(parents=True)
                 (draft / "cv.md").write_text(application_payload()["cv_markdown"], encoding="utf-8")
                 write_quality_contract(draft, include_cover_letter=False)
-                validate_application_draft(directory, draft, document="cv")
+                with self.assertRaisesRegex(ApplicationError, "requires quality schema_version 3"):
+                    validate_application_draft(directory, draft, document="cv")
                 prompt = self.root / f"{name}-prompt.md"
                 prompt.write_text("Fixture prompt", encoding="utf-8")
                 generator = ApplicationGenerator(

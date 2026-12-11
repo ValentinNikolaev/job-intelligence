@@ -43,7 +43,9 @@ Preparation paths, filename owner and personal career scope now come from
 [`config/application-profile.yaml`](../config/application-profile.yaml); voice paths
 remain in `config/application-review.yaml`. See
 [preparation configuration](preparation-configuration.md). New schema-3 drafts must
-copy the batch preflight's exact `preparation_context_version` into `quality.yaml`.
+copy the batch preflight's exact `preparation_context_version` into `quality.yaml`. Copy the selected
+vacancy row's exact `vacancy_binding` as well. If the vacancy or company evidence changes,
+review the updated source before copying the new binding.
 Manifest currentness retains that binding per document; old records without it stay
 readable and are never upgraded by relabeling.
 

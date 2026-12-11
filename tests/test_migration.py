@@ -1,6 +1,8 @@
 from __future__ import annotations
 
 import contextlib
+import hashlib
+import json
 import tempfile
 import unittest
 import uuid
@@ -23,6 +25,7 @@ from jobintel.migration import (
     project_vacancy_history,
     reconcile,
     source_identity_id,
+    stable_id,
     status_event_id,
     submission_confirmation_id,
 )
@@ -78,7 +81,52 @@ def vacancy(vacancy_id: str = "vac-1", *, status: str = "applied") -> dict:
     }
 
 
+def signed_plan(collections: dict) -> dict:
+    digest = hashlib.sha256(json.dumps(collections, ensure_ascii=False, sort_keys=True, separators=(",", ":")).encode()).hexdigest()
+    return {
+        "schema_version": 1,
+        "manifest": {
+            "schema_version": 1, "plan_id": stable_id("jobintel:migration-plan:v1", "git", digest),
+            "git_revision": "git", "plan_sha256": digest, "blocked": False,
+            "counts": {name: len(rows) for name, rows in collections.items()},
+        },
+        "collections": collections,
+    }
+
+
 class MigrationProjectionTests(unittest.TestCase):
+    def test_sheets_uses_confirmed_vacancys_canonical_fallback_package(self) -> None:
+        directory = "2026-01-01_acme_engineer"
+        document = vacancy()
+        document["meta"]["application_directory"] = "application-codex"
+        application = {
+            "application_id": "app-1", "vacancy_id": document["_id"], "directory": directory,
+            "company": "Acme", "title": "Engineer", "current_status": "applied",
+            "confirmation": {"state": "confirmed"}, "revision": 4,
+            "package_locator": f"https://github.com/example/jobs/tree/old/registry/jobs/{directory}/application",
+        }
+        event = {"event_id": "event-1", "application_id": "app-1", "vacancy_id": document["_id"], "status": "applied"}
+        collections = {"vacancies": [document], "applications": [application], "status_events": [event]}
+        store = FakeStore()
+        store.data = {name: {str(index): row for index, row in enumerate(rows)} for name, rows in collections.items()}
+
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            package = root / "registry" / "jobs" / directory / "application-codex"
+            package.mkdir(parents=True)
+            for name in ("cv.md", "cv.docx", "analysis.md", "interview-preparation.md"):
+                (package / name).write_bytes(b"fixture")
+            (package / "manifest.yaml").write_text(
+                yaml.safe_dump({"documents": {name: {} for name in ("cv", "analysis", "interview-preparation")}}),
+                encoding="utf-8",
+            )
+            for data in ({"collections": collections}, store):
+                with self.subTest(data_type=type(data).__name__):
+                    exported = export_applications(data, package_root=root)
+                    self.assertEqual(["event-1"], [row["event_id"] for row in exported["events"]])
+                    self.assertEqual(0, exported["coverage"]["confirmed_without_package"])
+                    self.assertTrue(exported["applications"][0]["package_url"].endswith("/application-codex"))
+
     def test_sheets_export_requires_complete_package_and_resolves_new_folder_link(self) -> None:
         def application(identifier: str, directory: str) -> dict:
             return {"application_id": identifier, "vacancy_id": identifier, "directory": directory,
@@ -118,6 +166,23 @@ class MigrationProjectionTests(unittest.TestCase):
         )
         self.assertEqual(str(expected), event)
         self.assertEqual(application_id("vac-1", event), application_id("vac-1", event))
+
+    def test_repeated_same_second_transition_keeps_distinct_events_and_audits(self) -> None:
+        recorded_at = "2026-01-02T10:00:00Z"
+        statuses = ("found", "applied", "reviewing", "applied", "reviewing", "applied")
+        document = vacancy()
+        document["meta"]["status_history"] = [{"status": status, "changed_at": recorded_at} for status in statuses]
+        audits = [
+            {"vacancy_id": "vac-1", "changed_at": recorded_at, "from_status": before,
+             "to_status": after, "reason": f"transition {index}"}
+            for index, (before, after) in enumerate(zip(statuses, statuses[1:]), start=1)
+        ]
+        applications, events, _ = project_vacancy_history(document, audits)
+        self.assertEqual(6, len({event["event_id"] for event in events}))
+        self.assertEqual(3, len({item["_id"] for item in applications}))
+        self.assertEqual([None, *(item["reason"] for item in audits)], [event["reason"] for event in events])
+        self.assertEqual(status_event_id("vac-1", recorded_at, "reviewing", "applied"), events[3]["event_id"])
+        self.assertEqual((applications, events), project_vacancy_history(document, audits)[:2])
 
     def test_applied_time_is_unknown_without_effective_date(self) -> None:
         manual = [{
@@ -426,10 +491,7 @@ class MigrationPlanTests(unittest.TestCase):
         self.assertEqual(1, plan["manifest"]["archive_stats"]["stale"]["metadata_excluded"])
 
     def test_import_is_idempotent_and_reconcile_ignores_store_envelope(self) -> None:
-        plan = {
-            "manifest": {"plan_id": "plan-1", "plan_sha256": "sha", "git_revision": "git", "blocked": False},
-            "collections": {"applications": [{"_id": "app-1", "value": 1}]},
-        }
+        plan = signed_plan({"applications": [{"_id": "app-1", "value": 1}]})
         store = FakeStore()
         first = import_plan(store, plan, dry_run=False)
         second = import_plan(store, plan, dry_run=False)
@@ -440,6 +502,23 @@ class MigrationPlanTests(unittest.TestCase):
         report = reconcile(store, plan)
         self.assertFalse(report["ok"])
         self.assertEqual(["unexpected"], report["collections"]["applications"]["unexpected"])
+
+    def test_import_refuses_a_modified_plan_and_preflights_every_collection(self) -> None:
+        store = FakeStore()
+        store.put("vacancies", "existing", {"value": "original"})
+        collections = {
+            "applications": [{"_id": "new-application", "value": 1}],
+            "vacancies": [{"_id": "existing", "value": "conflict"}],
+        }
+        plan = signed_plan(collections)
+        collections["applications"][0]["value"] = 2
+        with self.assertRaisesRegex(ValueError, "identity, counts or checksum"):
+            import_plan(store, plan, dry_run=False)
+        with self.assertRaisesRegex(ValueError, "migration conflicts with 1"):
+            import_plan(store, signed_plan(collections), dry_run=False, batch_size=1)
+        self.assertEqual([], store.list("applications"))
+        self.assertEqual([], store.list("migration_runs"))
+        self.assertEqual("original", store.get("vacancies", "existing")["value"])
 
     def test_export_excludes_needs_review_and_includes_events(self) -> None:
         apps, events, _ = project_vacancy_history(

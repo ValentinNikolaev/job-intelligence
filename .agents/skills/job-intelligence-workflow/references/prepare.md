@@ -238,6 +238,7 @@ explicit single-document request, use the full-package flow below.
    default scope, or only the explicitly selected draft, under its own
    `.codex-work/application/<vacancy-directory>/`.
 12. Before validation, write `quality.yaml`, schema version 3, in the vacancy draft.
+    Copy the selected vacancy row's exact `vacancy_binding` into the draft.
     Copy the exact `preparation_context_version` from this batch's preflight; a
     missing or changed value fails before publication. Never relabel old drafts.
     Record `workflow: two-wave` and final claim grounding plus cross-file

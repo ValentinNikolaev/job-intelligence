@@ -384,8 +384,10 @@ class StorageBridgeIntegrationTests(unittest.TestCase):
         target.mkdir(parents=True)
         for name, content in {"cv.md": "old CV", "manifest.yaml": "old: true"}.items():
             (target / name).write_text(content, encoding="utf-8")
+        (target / "~$cv.docx").write_bytes(b"Word owner file")
         bridge.record_package(directory, target)
         old_receipt = self.store.list("artifact_manifests")
+        self.assertNotIn("~$cv.docx", [Path(item["path"]).name for item in old_receipt[0]["files"]])
         old_vacancy = self.store.get("vacancies", "vacancy-1")
         staging = directory / ".application-staging"
         staging.mkdir()

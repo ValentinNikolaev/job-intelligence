@@ -8,14 +8,16 @@ import yaml
 from jobintel.preparation_context import load_preparation_context
 
 from jobintel.application_review import document_digest, letter_basis, review_digest
+from jobintel.applications import application_vacancy_binding
 
 
-def add_letter_review(root, draft, quality, package):
+def add_letter_review(root, draft, quality, package, vacancy):
     letter = package['cover_letter_markdown'].strip() + '\n'
     fact = 'Example builds billing software.'
     letter = letter.replace('Dear Hiring Team,', 'Dear Hiring Team,\n\n' + fact, 1)
     package['cover_letter_markdown'] = letter
     quality['schema_version'] = 3
+    quality['vacancy_binding'] = application_vacancy_binding(vacancy)
     quality['final_review']['document_sha256']['cover-letter'] = document_digest(letter)
     quality['requirements'][0]['requirement'] = 'Backend'
     for strand in quality['cover_letter']['evidence_stories']:

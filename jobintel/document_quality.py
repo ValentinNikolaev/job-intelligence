@@ -410,6 +410,8 @@ def validate_export(source: Path, artifact: Path, *, max_pages: int | None = Non
             context = " ".join(expected[max(0, index - 4):index + 6])
             raise DocumentQualityError(f"Export lost or reordered canonical text near: {context}")
         cursor += 1
+    if artifact.suffix.lower() == ".docx" and len(actual) != len(expected):
+        raise DocumentQualityError("DOCX contains additional text absent from the source Markdown")
     return {
         "schema_version": 1, "source_file": source.name, "artifact_file": artifact.name,
         "source_sha256": file_sha256(source), "artifact_sha256": artifact_hash,

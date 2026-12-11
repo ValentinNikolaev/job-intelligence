@@ -90,9 +90,12 @@ def validate_role_inventory(audit: Mapping, markdown: str, root: Path, *, refere
 
 def letter_basis(quality: Mapping) -> dict:
     letter = quality['cover_letter']
-    return dict(evidence_stories=letter['evidence_stories'], company_motivation=letter['company_motivation'],
-                requirements=quality['requirements'], channel=letter.get('channel', 'attachment'),
-                application_route=letter.get('application_route'))
+    basis = dict(evidence_stories=letter['evidence_stories'], company_motivation=letter['company_motivation'],
+                 requirements=quality['requirements'], channel=letter.get('channel', 'attachment'),
+                 application_route=letter.get('application_route'))
+    if 'vacancy_binding' in quality:
+        basis['vacancy_binding'] = quality['vacancy_binding']
+    return basis
 
 
 def validate_letter_review(quality: Mapping, markdown: str, draft: Path, root: Path, ledger: Mapping, *, context: PreparationContext | None = None) -> dict:

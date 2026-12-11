@@ -28,15 +28,18 @@ def _parser() -> argparse.ArgumentParser:
     parser.add_argument("--outbox-file", type=Path, required=True)
     parser.add_argument("--sent-dir", type=Path, required=True)
     parser.add_argument("--receipt-dir", type=Path, required=True)
+    parser.add_argument("--confirmed-message-id", type=int)
     return parser
 
 
-async def _main(argv: list[str] | None = None) -> int:
+def main(argv: list[str] | None = None) -> int:
     try:
         context, remaining = resolve_account_arguments(
             sys.argv[1:] if argv is None else argv, default_root=Path(__file__).resolve().parents[1],
         )
         args = _parser().parse_args(remaining)
+        if args.confirmed_message_id is not None and args.confirmed_message_id < 1:
+            raise AccountConfigurationError("confirmed Telegram message ID must be positive")
         notifications = context.path("notifications")
         args.outbox_file = args.outbox_file.resolve()
         args.sent_dir = args.sent_dir.resolve()
@@ -52,19 +55,22 @@ async def _main(argv: list[str] | None = None) -> int:
     items = undelivered_items(notification, args.sent_dir)
     response = None
     sent = False
-    if items:
+    if args.confirmed_message_id is not None:
+        response = {"result": {"message_id": args.confirmed_message_id}}
+        sent = True
+    elif items:
         token, chat_id = notification_config(context=context)
         if not token or not chat_id:
             raise RuntimeError("TELEGRAM_BOT_TOKEN and TELEGRAM_CHAT_ID are required")
         message = render_notification_message(notification, items=items)
-        response, sent = await send_message_once(
+        response, sent = asyncio.run(send_message_once(
             message,
             token=token,
             chat_id=chat_id,
             receipt_dir=args.receipt_dir,
             initiator=notification["initiator"],
             repository_root=context.project_root,
-        )
+        ))
     args.sent_dir.mkdir(parents=True, exist_ok=True)
     sent_path = args.sent_dir / args.outbox_file.name
     delivered = {
@@ -93,4 +99,4 @@ async def _main(argv: list[str] | None = None) -> int:
 
 
 if __name__ == "__main__":
-    raise SystemExit(asyncio.run(_main()))
+    raise SystemExit(main())

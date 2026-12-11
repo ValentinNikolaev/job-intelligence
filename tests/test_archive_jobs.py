@@ -40,7 +40,8 @@ class ArchiveJobsTests(unittest.TestCase):
         (directory / "meta.yaml").write_text(yaml.safe_dump(meta), encoding="utf-8")
         (directory / "job.md").write_text(f"job {number}", encoding="utf-8")
         if score is not None:
-            (directory / "match.yaml").write_text(yaml.safe_dump({"score": score}), encoding="utf-8")
+            job_version = archive_jobs._content_version(archive_jobs.canonical(archive_jobs._compact_vacancy(meta, f"job {number}")))
+            (directory / "match.yaml").write_text(yaml.safe_dump({"score": score, "job_version": job_version}), encoding="utf-8")
         if skipped:
             (root / "config").mkdir(exist_ok=True)
             (root / "config/selection-policy.yaml").write_bytes((SCRIPT.parents[1] / "config/selection-policy.yaml").read_bytes())
@@ -75,6 +76,15 @@ class ArchiveJobsTests(unittest.TestCase):
             self.assertTrue(archive.is_file())
             self.assertFalse((root / "registry" / "jobs" / "job-000").exists())
             self.assertTrue((root / "registry" / "jobs" / "job-999").exists())
+
+    def test_editing_a_low_scoring_job_leaves_it_available_for_reanalysis(self) -> None:
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            self.make_job(root, 1, score=40)
+            directory = root / "registry/jobs/job-001"
+            self.assertTrue(archive_jobs.eligible(directory, "low-score", 65, 7))
+            (directory / "job.md").write_text("New role requirements", encoding="utf-8")
+            self.assertFalse(archive_jobs.eligible(directory, "low-score", 65, 7))
 
     def test_archives_skipped_only(self) -> None:
         with tempfile.TemporaryDirectory() as temporary:
@@ -200,9 +210,13 @@ class ArchiveJobsTests(unittest.TestCase):
 
                 def list_vacancies(self, *, scope: str):
                     self.scopes.append(scope)
+                    meta = {"status": "found"}
+                    job_text = "Original vacancy"
+                    version = archive_jobs._content_version(archive_jobs.canonical(archive_jobs._compact_vacancy(meta, job_text)))
                     return [
-                        {"directory": "low", "meta": {"status": "found"}, "match": {"score": 40}, "revision": 3},
-                        {"directory": "high", "meta": {"status": "found"}, "match": {"score": 80}, "revision": 4},
+                        {"directory": "low", "meta": meta, "job_text": job_text, "match": {"score": 40, "job_version": version}, "revision": 3},
+                        {"directory": "stale", "meta": meta, "job_text": "Edited vacancy", "match": {"score": 40, "job_version": version}, "revision": 3},
+                        {"directory": "high", "meta": meta, "job_text": job_text, "match": {"score": 80, "job_version": version}, "revision": 4},
                     ]
 
             store = FakeStore()

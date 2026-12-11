@@ -76,7 +76,23 @@ jobs:
         id: collect
         shell: bash
         timeout-minutes: 45
-        run: bash .github/scripts/run-and-report.sh "Collect vacancies" soft python run.py all --lock-timeout-seconds 90
+        run: |
+          set -euo pipefail
+          summary="${RUNNER_TEMP}/collection-summary.json"
+          bash .github/scripts/run-and-report.sh "Collect vacancies" soft python run.py all \
+            --lock-timeout-seconds 90 --collection-summary "$summary"
+          python - "$summary" >> "$GITHUB_OUTPUT" <<'PYTHON'
+          import json
+          import sys
+          from pathlib import Path
+
+          counts = json.loads(Path(sys.argv[1]).read_text(encoding="utf-8"))
+          for name in ("created", "rejected"):
+              count = counts[name]
+              if type(count) is not int or count < 0:
+                  raise ValueError(f"invalid collection count: {name}")
+              print(f"{name}={count}")
+          PYTHON
 
       - name: Write deterministic triage
         id: triage
@@ -178,8 +194,10 @@ jobs:
         id: commit
         shell: bash
         env:
-          GH_TOKEN: ${{ github.token }}
+          JOBINTEL_VALENTIN_GH_TOKEN: ${{ secrets.JOBINTEL_VALENTIN_GH_TOKEN }}
           PUSH_RETRY_COUNT: ${{ inputs.push_retry_count || 0 }}
+          NEW_ACTIVE_VACANCIES: ${{ steps.collect.outputs.created }}
+          NEW_REJECTED_VACANCIES: ${{ steps.collect.outputs.rejected }}
         run: |
           set -euo pipefail
           if [ "${{ steps.deterministic.outputs.failure }}" = "1" ]; then
@@ -203,8 +221,8 @@ jobs:
           added_files="$(git diff --cached --name-status | awk '$1 == "A" { count++ } END { print count + 0 }')"
           modified_files="$(git diff --cached --name-status | awk '$1 == "M" { count++ } END { print count + 0 }')"
           deleted_files="$(git diff --cached --name-status | awk '$1 == "D" { count++ } END { print count + 0 }')"
-          new_active_vacancies="$(git diff --cached --name-status -- registry/jobs | awk '$1 == "A" && $2 ~ /\/meta\.yaml$/ { count++ } END { print count + 0 }')"
-          new_rejected_vacancies="$(git diff --cached --name-status -- registry/rejected | awk '$1 == "A" && $2 ~ /\/meta\.yaml$/ { count++ } END { print count + 0 }')"
+          new_active_vacancies="$NEW_ACTIVE_VACANCIES"
+          new_rejected_vacancies="$NEW_REJECTED_VACANCIES"
           commit_subject="$(python -m jobintel.commit_messages collection \
             --run-number "${GITHUB_RUN_NUMBER}" \
             --active "${new_active_vacancies}" \
@@ -242,7 +260,7 @@ jobs:
             exit 1
           fi
 
-          gh workflow run job-intelligence-collection.yml \
+          python -m jobintel.project_gh workflow run job-intelligence-collection.yml \
             --repo "${GITHUB_REPOSITORY}" \
             --ref "${branch}" \
             -f push_retry_count=1
@@ -250,6 +268,8 @@ jobs:
           echo "changed=false" >> "$GITHUB_OUTPUT"
           echo "retry_queued=true" >> "$GITHUB_OUTPUT"
           echo "origin/${branch} advanced from ${local_base} to ${remote_head}; queued one clean collection run from the latest branch head." >> "$GITHUB_STEP_SUMMARY"
+          echo "::error::This run did not publish its changes. Check the separately queued collection run for the publication outcome."
+          exit 1
 
       - name: Revoke temporary Atlas runner access
         if: always() && steps.storage_backend.outputs.name == 'mongodb'

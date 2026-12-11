@@ -39,7 +39,11 @@ def stage_card(payload: dict, source: str, checkpoint_root: Path) -> Path:
         try:
             handle.write(raw)
             handle.close()
-            os.link(temporary, path)
+            if os.name == "nt":
+                # Windows rename is atomic and refuses to replace an existing checkpoint.
+                temporary.rename(path)
+            else:
+                os.link(temporary, path)
         except FileExistsError:
             if path.read_bytes() != raw:
                 raise ValueError("checkpoint content does not match its digest")

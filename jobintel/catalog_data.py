@@ -11,6 +11,7 @@ import yaml
 from . import storage_bridge as op
 
 from .models import VACANCY_STATUSES
+from .publication_files import PublicationFiles
 
 
 class CatalogDataError(RuntimeError):
@@ -84,11 +85,15 @@ class CatalogSnapshot:
     operational_by_directory: dict[str, dict[str, Any]]
 
 
-def load_catalog_vacancies(registry_root: Path, *, store=None) -> list[CatalogVacancy]:
-    return load_catalog_snapshot(registry_root, store=store).vacancies
+def load_catalog_vacancies(
+    registry_root: Path, *, store=None, files: PublicationFiles | None = None,
+) -> list[CatalogVacancy]:
+    return load_catalog_snapshot(registry_root, store=store, files=files).vacancies
 
 
-def load_catalog_snapshot(registry_root: Path, *, store=None) -> CatalogSnapshot:
+def load_catalog_snapshot(
+    registry_root: Path, *, store=None, files: PublicationFiles | None = None,
+) -> CatalogSnapshot:
     """Read canonical data, or an explicitly supplied store with local artifact paths.
 
     Restore verification supplies its validated test store so legacy restored trees
@@ -148,7 +153,7 @@ def load_catalog_snapshot(registry_root: Path, *, store=None) -> CatalogSnapshot
                 score=match["score"] if match else None,
                 recommendation=match["recommendation"] if match else None,
                 sources=_source_refs(meta["sources"], meta_path),
-                artifacts=_artifacts(directory, meta, document, file_only=explicit_store),
+                artifacts=_artifacts(directory, meta, document, file_only=explicit_store, files=files),
             )
         )
     rows.sort(key=lambda row: (row.discovered_at, row.vacancy_id), reverse=True)
@@ -180,36 +185,35 @@ def _source_refs(value: Any, path: Path) -> tuple[dict[str, Any], ...]:
 
 
 def _artifacts(
-    directory: Path, meta: dict[str, Any], document: dict[str, Any] | None = None,
-    *, file_only: bool = False,
+    directory: Path, meta: dict[str, Any], document: dict[str, Any] | None,
+    *, file_only: bool, files: PublicationFiles | None,
 ) -> ArtifactLinks:
     application_name = str(meta.get("application_directory", "application")).strip()
     application = directory / application_name
+
+    def artifact(path: Path, field: str | None = None) -> str | None:
+        try:
+            if files is not None:
+                exists = files.has_file(path)
+            elif document is not None and field is not None:
+                exists = document.get(field) is not None
+            else:
+                exists = path.is_file() if file_only else op.exists(path)
+            return str(path) if exists else None
+        except OSError:
+            return None
+
     return ArtifactLinks(
-        job_md=_artifact(
-            directory / "job.md",
-            None if document is None else document.get("job_text") is not None,
-        ),
-        company_md=_artifact(
-            directory / "company.md",
-            None if document is None else document.get("company_text") is not None,
-        ),
-        match_md=_artifact(directory / "match.md", file_only=file_only),
-        cv_md=_artifact(application / "cv.md", file_only=file_only),
-        cv_docx=_artifact(application / "cv.docx", file_only=file_only),
-        cover_letter_md=_artifact(application / "cover-letter.md", file_only=file_only),
-        cover_letter_docx=_artifact(application / "cover-letter.docx", file_only=file_only),
-        analysis_md=_artifact(application / "analysis.md", file_only=file_only),
-        interview_preparation_md=_artifact(application / "interview-preparation.md", file_only=file_only),
+        job_md=artifact(directory / "job.md", "job_text"),
+        company_md=artifact(directory / "company.md", "company_text"),
+        match_md=artifact(directory / "match.md"),
+        cv_md=artifact(application / "cv.md"),
+        cv_docx=artifact(application / "cv.docx"),
+        cover_letter_md=artifact(application / "cover-letter.md"),
+        cover_letter_docx=artifact(application / "cover-letter.docx"),
+        analysis_md=artifact(application / "analysis.md"),
+        interview_preparation_md=artifact(application / "interview-preparation.md"),
     )
-
-
-def _artifact(path: Path, present: bool | None = None, *, file_only: bool = False) -> str | None:
-    try:
-        exists = present if present is not None else (path.is_file() if file_only else op.exists(path))
-        return str(path) if exists else None
-    except OSError:
-        return None
 
 
 def _read_match(path: Path) -> dict[str, Any] | None:

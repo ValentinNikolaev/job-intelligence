@@ -180,9 +180,13 @@ class WorkflowContractTests(unittest.TestCase):
         self.assertIn("actions: write", workflow)
         self.assertIn("push_retry_count", workflow)
         self.assertIn("PUSH_RETRY_COUNT", workflow)
-        self.assertIn("gh workflow run job-intelligence-collection.yml", workflow)
+        self.assertIn("python -m jobintel.project_gh workflow run job-intelligence-collection.yml", workflow)
         self.assertIn("-f push_retry_count=1", workflow)
         self.assertIn("refusing to queue another run", workflow)
+        retry = workflow.split("gh workflow run job-intelligence-collection.yml", 1)[1]
+        retry = retry.split("- name: Revoke temporary Atlas runner access", 1)[0].strip()
+        self.assertIn("This run did not publish its changes", retry)
+        self.assertTrue(retry.endswith("exit 1"))
         self.assertNotIn("git rebase", workflow)
 
     def test_collection_workflow_has_bounded_safety_limits_and_gates_collection(self) -> None:
@@ -309,6 +313,13 @@ class WorkflowContractTests(unittest.TestCase):
             r"(?i)(?:vacancy isolation|isolat(?:e|ed|ion).{0,180}vacanc|"
             r"vacanc.{0,180}(?:do not|never).{0,80}(?:reuse|share))",
         )
+
+    def test_read_only_scheduled_jobs_refresh_canonical_repository_through_preflight(self) -> None:
+        for path in ("prompts/database-backup.md", "prompts/google-sheets-sync.md"):
+            prompt = self._read(path)
+            self.assertIn("scripts/finalize_repository.py preflight", prompt)
+            self.assertIn("ValentinNikolaev", prompt)
+            self.assertNotIn("repo sync", prompt)
 
     def test_sheets_sync_allows_a_verified_runtime_outside_an_isolated_worktree(self) -> None:
         prompt = self._read("prompts/google-sheets-sync.md")

@@ -531,8 +531,9 @@ class ApplicationTests(unittest.TestCase):
 
         from tests.application_review_fixtures import add_letter_review
         draft, package, quality = self.v2_letter_draft()
-        add_letter_review(self.project, draft, quality, package)
+        add_letter_review(self.project, draft, quality, package, self.directory)
         (draft / "cover-letter.md").write_text(package["cover_letter_markdown"], encoding="utf-8")
+        validate_application_draft(self.directory, draft, document="cover-letter")
         client = CodexApplicationDraftClient(draft, model="test-model", document="cover-letter")
         generator = self._generator(client, RealFixtureConverter(), document="cover-letter")
         self.assertEqual("prepared", generator.generate_directory(self.directory).status)
@@ -550,6 +551,29 @@ class ApplicationTests(unittest.TestCase):
         self.assertTrue(generator.is_current(self.directory))
         exported.write_bytes(b"corrupted after validation")
         self.assertFalse(generator.is_current(self.directory))
+
+    def test_reviewed_draft_cannot_be_reused_for_another_vacancy(self):
+        from jobintel.applications import validate_application_draft
+        from tests.application_review_fixtures import add_letter_review
+
+        draft, package, quality = self.v2_letter_draft()
+        add_letter_review(self.project, draft, quality, package, self.directory)
+        (draft / "cover-letter.md").write_text(package["cover_letter_markdown"], encoding="utf-8")
+        validate_application_draft(self.directory, draft, document="cover-letter")
+
+        other = self.directory.with_name("another-vacancy")
+        other.mkdir()
+        (other / "job.md").write_bytes((self.directory / "job.md").read_bytes())
+        meta = yaml.safe_load((self.directory / "meta.yaml").read_text(encoding="utf-8"))
+        meta["id"] = "another-vacancy"
+        (other / "meta.yaml").write_text(yaml.safe_dump(meta), encoding="utf-8")
+        with self.assertRaisesRegex(ApplicationError, "vacancy_binding"):
+            validate_application_draft(other, draft, document="cover-letter")
+        client = CodexApplicationDraftClient(draft, model="test-model", document="cover-letter")
+        generator = self._generator(client, FakeConverter(), document="cover-letter")
+        with self.assertRaisesRegex(ApplicationError, "vacancy_binding"):
+            generator.generate_directory(other)
+        self.assertFalse((other / "application").exists())
 
     def test_new_publication_rejects_legacy_quality_contract(self):
         draft = self.project / "legacy-draft"
@@ -651,7 +675,7 @@ class ApplicationTests(unittest.TestCase):
         from tests.application_review_fixtures import add_letter_review
         from tests.test_document_quality import write_docx
         draft, package, quality = self.v2_letter_draft()
-        add_letter_review(self.project, draft, quality, package)
+        add_letter_review(self.project, draft, quality, package, self.directory)
         class ReviewedConverter:
             def convert(self, source, target):
                 write_docx(target, source.read_text(encoding="utf-8").splitlines())
@@ -1331,7 +1355,7 @@ class ApplicationTests(unittest.TestCase):
         with self.assertRaisesRegex(ApplicationError, "professional identity"):
             validate_application_package(payload)
 
-    def test_validate_application_cli_checks_draft_without_publishing(self) -> None:
+    def test_validate_application_cli_rejects_legacy_draft_without_publishing(self) -> None:
         draft = self.project / "application-draft"
         draft.mkdir()
         filenames = {
@@ -1344,8 +1368,8 @@ class ApplicationTests(unittest.TestCase):
             (draft / filename).write_text(payload[field], encoding="utf-8")
         write_quality_contract(draft)
 
-        output = StringIO()
-        with redirect_stdout(output):
+        errors = StringIO()
+        with redirect_stderr(errors):
             result = main(
                 [
                     "validate-application",
@@ -1357,8 +1381,8 @@ class ApplicationTests(unittest.TestCase):
                 ]
             )
 
-        self.assertEqual(0, result)
-        self.assertIn(f"Application draft valid: {self.directory.name}", output.getvalue())
+        self.assertEqual(1, result)
+        self.assertIn("requires quality schema_version 3", errors.getvalue())
         self.assertFalse((self.directory / "application").exists())
 
         (draft / "cover-letter.md").write_text("word " * 451, encoding="utf-8")
@@ -1374,12 +1398,11 @@ class ApplicationTests(unittest.TestCase):
                     str(draft),
                 ]
             )
-        # Default validation never reads even a malformed, unselected letter.
-        self.assertEqual(0, result)
-        self.assertEqual("", errors.getvalue())
+        self.assertEqual(1, result)
+        self.assertIn("requires quality schema_version 3", errors.getvalue())
         self.assertFalse((self.directory / "application").exists())
 
-    def test_validate_application_cli_accepts_explicit_cv_only_draft(self) -> None:
+    def test_validate_application_cli_rejects_explicit_cv_with_legacy_quality(self) -> None:
         draft = self.project / "cv-only-draft"
         draft.mkdir()
         (draft / "cv.md").write_text(
@@ -1400,7 +1423,7 @@ class ApplicationTests(unittest.TestCase):
             ]
         )
 
-        self.assertEqual(0, result)
+        self.assertEqual(1, result)
         self.assertFalse((self.directory / "application").exists())
 
     def test_partial_cv_publish_preserves_other_documents_and_cache_scope(self) -> None:

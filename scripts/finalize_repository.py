@@ -9,8 +9,13 @@ import subprocess
 import sys
 from pathlib import Path
 from typing import Mapping
-from urllib.parse import quote
+from urllib.parse import quote, urlsplit
 
+PROJECT_ROOT = Path(__file__).resolve().parents[1]
+if str(PROJECT_ROOT) not in sys.path:
+    sys.path.insert(0, str(PROJECT_ROOT))
+
+from jobintel.project_gh import GitHubIdentityError, run_gh
 
 EXCLUDED_PARTS = {".codex-work", ".venv", "venv", "__pycache__", ".idea", ".pytest_cache"}
 TELEGRAM_OUTBOX_PREFIX = "notifications/telegram/outbox/"
@@ -119,20 +124,20 @@ def git(root: Path, *args: str) -> bytes:
     return command("git", "-c", "core.longpaths=true", *args, cwd=root)
 
 
-def gh(root: Path, *args: str) -> bytes:
-    return command("gh", *args, cwd=root)
+def gh(root: Path, *args: str, input: bytes | None = None) -> bytes:
+    try:
+        return run_gh(*args, root=root, input=input)
+    except GitHubIdentityError as exc:
+        raise FinalizationError(str(exc)) from exc
 
 
 def gh_api(root: Path, method: str, endpoint: str, payload: dict | None = None) -> dict:
-    args = ["gh", "api", "-X", method, endpoint]
+    args = ["api", "-X", method, endpoint]
     encoded = None
     if payload is not None:
         args.extend(["--input", "-"])
         encoded = json.dumps(payload, separators=(",", ":")).encode("utf-8")
-    result = subprocess.run(args, cwd=root, input=encoded, capture_output=True)
-    if result.returncode:
-        raise FinalizationError(f"GitHub API {method} {endpoint} failed: {result.stderr.decode('utf-8', 'replace')[:1000]}")
-    return json.loads(result.stdout)
+    return json.loads(gh(root, *args, input=encoded))
 
 
 def remote_branch_sha(root: Path, repo: str, branch: str) -> str | None:
@@ -145,6 +150,10 @@ def remote_info(root: Path, branch: str | None = None) -> tuple[str, str, str]:
         git(root, "check-ref-format", f"refs/heads/{branch}")
     info = json.loads(gh(root, "repo", "view", "--json", "nameWithOwner,defaultBranchRef"))
     repo = info["nameWithOwner"]
+    origin = git(root, "remote", "get-url", "origin").decode().strip()
+    path = urlsplit(origin).path if "://" in origin else origin.partition(":")[2]
+    if path.strip("/").removesuffix(".git").casefold() != repo.casefold():
+        raise FinalizationError(f"Git origin does not point to the selected GitHub repository {repo}")
     default_branch = info["defaultBranchRef"]["name"]
     sha = remote_branch_sha(root, repo, branch) if branch is not None else None
     if sha is None:

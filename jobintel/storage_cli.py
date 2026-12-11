@@ -40,7 +40,7 @@ def cli_main(argv=None, *, root=None, context: AccountContext | None = None):
         print(f"Account configuration error: {exc}", file=sys.stderr)
         return 2
     parser = argparse.ArgumentParser(description=__doc__, allow_abbrev=False)
-    parser.add_argument("operation", choices=["doctor", "inventory", "plan", "migrate", "reconcile", "vacancy-context", "export-applications", "backup", "verify-backup", "restore"])
+    parser.add_argument("operation", choices=["doctor", "inventory", "plan", "migrate", "reconcile", "vacancy-context", "export-applications", "backup", "verify-backup", "recover-artifacts", "restore"])
     parser.add_argument("--project-root", type=Path, default=context.project_root)
     parser.add_argument(
         "--env",
@@ -78,7 +78,7 @@ def cli_main(argv=None, *, root=None, context: AccountContext | None = None):
 def _run_storage(args, root: Path, context: AccountContext):
     store = None
     try:
-        from .migration import build_plan, import_plan, reconcile, export_applications
+        from .migration import build_plan, import_plan, reconcile, export_applications, validate_import_plan
         if args.operation == "doctor":
             store = bridge.get_store(root)
             if store is None:
@@ -103,6 +103,8 @@ def _run_storage(args, root: Path, context: AccountContext):
             elif args.operation == "migrate" and not args.apply:
                 result = import_plan(None, plan, dry_run=True)
             else:
+                if args.operation == "migrate":
+                    validate_import_plan(plan)
                 store = configured_store(root, args.database, context=context)
                 if args.operation == "migrate":
                     store.ensure_schema()
@@ -138,6 +140,12 @@ def _run_storage(args, root: Path, context: AccountContext):
                     result = export_applications(source, package_root=root)
             from .sheets_sync import build_export
             result = build_export(result)
+        elif args.operation == "recover-artifacts":
+            from .backup import recover_application_artifacts
+            store = bridge.get_store(root)
+            if store is None:
+                raise ValueError("application artifact recovery requires MongoDB")
+            result = recover_application_artifacts(store, root, apply=args.apply)
         elif args.operation == "backup":
             if args.output is None:
                 raise ValueError("backup requires --output directory")
@@ -162,10 +170,12 @@ def _run_storage(args, root: Path, context: AccountContext):
                 raise ValueError("restore requires --input and an isolated jobintel_test_/jobintel_restore_ database")
             from .mongodb_storage import MongoStore
             from .backup import restore_backup
-            uri = bridge.resource_environment(context).get("JOBINTEL_TEST_MONGODB_URI", "")
-            if not uri:
-                raise ValueError("restore requires a separate JOBINTEL_TEST_MONGODB_URI; production URI is never used")
-            store = MongoStore(uri, args.database)
+            from .restore_target import require_test_replica_set, validate_test_uri
+            environment = bridge.resource_environment(context)
+            uri = environment.get("JOBINTEL_TEST_MONGODB_URI", "")
+            validate_test_uri(uri, environment.get("MONGODB_URI", ""))
+            store = MongoStore(uri, args.database, direct_connection=True)
+            require_test_replica_set(store)
             result = restore_backup(store, args.input, artifact_output=args.artifact_output)
         _write(args.output, result)
         if args.operation == "plan":

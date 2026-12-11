@@ -23,6 +23,7 @@ from .applications import (
     CodexApplicationDraftClient,
     HostMarkdownDocxConverter,
     PreparationSummary,
+    application_vacancy_binding,
     resolve_job_directories,
     validate_application_draft,
 )
@@ -132,6 +133,7 @@ def _parser() -> argparse.ArgumentParser:
     parser.add_argument("--status-note", help="status only: optional note for the manual status audit log")
     parser.add_argument("--json", action="store_true", help="emit machine-readable JSON where supported")
     parser.add_argument("--force", action="store_true", help="force analysis even when cached versions match")
+    parser.add_argument("--collection-summary", type=Path, help="write the committed collection counts as JSON")
     parser.add_argument(
         "--allow-low-score-cv-refresh",
         action="store_true",
@@ -674,6 +676,16 @@ def _main(argv: list[str] | None = None, *, root: Path | None = None, context: A
             file=sys.stderr,
         )
         return 1
+    if args.collection_summary is not None:
+        counts = {
+            "created": sum(summary.created for summary in stored_summaries),
+            "rejected": sum(summary.rejected for summary in stored_summaries),
+        }
+        try:
+            args.collection_summary.write_text(json.dumps(counts) + "\n", encoding="utf-8")
+        except OSError as exc:
+            print(f"Collection summary error: {exc}", file=sys.stderr)
+            return 1
     return COLLECTION_SOURCE_FAILURE_EXIT if source_failed else 0
 
 
@@ -760,7 +772,7 @@ def _fetch_collector_jobs(
         if isinstance(collector_errors, int) and collector_errors > 0:
             summary.errors += collector_errors
         sources_total = getattr(collector, "sources_total", 1)
-        if isinstance(sources_total, int) and not isinstance(sources_total, bool) and sources_total > 0:
+        if isinstance(sources_total, int) and not isinstance(sources_total, bool) and sources_total >= 0:
             summary.sources_total = sources_total
         sources_failed = getattr(collector, "sources_failed", None)
         if isinstance(sources_failed, int) and not isinstance(sources_failed, bool):
@@ -1188,8 +1200,14 @@ def _run_analysis_batch(
     project_root: Path,
     registry_dir: Path,
 ) -> int:
+    if args.arguments == ["recover"] and not args.input:
+        return _recover_analysis_batch(args, project_root, registry_dir)
     if args.arguments or not args.input or not args.workflow or args.workflow.replace("-", "_") != "analyze":
-        print("Usage: python run.py analyze-batch --input <batch.yaml> --workflow analyze", file=sys.stderr)
+        print(
+            "Usage: python run.py analyze-batch --input <batch.yaml> --workflow analyze "
+            "or python run.py analyze-batch recover",
+            file=sys.stderr,
+        )
         return 2
     try:
         context = current_matching_context(project_root)
@@ -1201,11 +1219,6 @@ def _run_analysis_batch(
             results = pack.get("results")
             if not isinstance(results, dict):
                 raise ValueError("batch input must contain a results mapping keyed by directory")
-            notification = build_analysis_notification(
-                pack,
-                results,
-                minimum_score=policy.prepare_min_score,
-            )
             profile_paths = _profile_paths(args.profile, config, project_root, registry_dir)
             analyzer = MatchAnalyzer(
                 registry_dir,
@@ -1214,13 +1227,23 @@ def _run_analysis_batch(
                 allowed_models=policy.approved_analysis_model_labels(),
                 context=context,
             )
-            summary = publish_analysis_batch(pack, results, analyzer)
+            store = op.get_store(registry_dir)
+            if store is None:
+                notification = build_analysis_notification(pack, results, minimum_score=policy.prepare_min_score)
+                summary = publish_analysis_batch(pack, results, analyzer)
+                outbox_path = enqueue_notification(project_root, notification) if notification is not None else None
+            else:
+                from .analysis_publication import materialize_analysis_publication, save_analysis_publication
+
+                summary, publication = save_analysis_publication(
+                    store, pack, results, analyzer, minimum_score=policy.prepare_min_score,
+                )
+                if publication is not None and not summary.analyzed:
+                    raise ValueError("batch is already saved; run analyze-batch recover in a clean worktree")
+                outbox_path = materialize_analysis_publication(
+                    store, publication, project_root, registry_dir,
+                ) if publication is not None else None
             Registry(registry_dir).regenerate_index()
-            outbox_path = (
-                enqueue_notification(project_root, notification)
-                if notification is not None
-                else None
-            )
     except Exception as exc:
         print(f"Batch analysis failed: {exc}", file=sys.stderr)
         return 1
@@ -1229,6 +1252,30 @@ def _run_analysis_batch(
     print(f"Skipped unchanged: {summary.skipped}")
     print(f"Telegram outbox: {outbox_path if outbox_path is not None else 'no eligible vacancies'}")
     print("Errors: 0")
+    return 0
+
+
+def _recover_analysis_batch(args: argparse.Namespace, project_root: Path, registry_dir: Path) -> int:
+    from .analysis_publication import (
+        pending_analysis_publications,
+        reconcile_analysis_publications,
+        verified_analysis_remote_revision,
+    )
+
+    try:
+        store = op.get_store(registry_dir)
+        if store is None or not pending_analysis_publications(store):
+            print(json.dumps({"restored": 0, "confirmed": 0}))
+            return 0
+        revision = verified_analysis_remote_revision(project_root)
+        with workflow_lock(project_root, "analysis:recover", timeout_seconds=args.lock_timeout_seconds):
+            restored, confirmed = reconcile_analysis_publications(store, project_root, registry_dir, revision)
+            if restored:
+                Registry(registry_dir).regenerate_index()
+    except Exception as exc:
+        print(f"Analysis publication recovery failed: {exc}", file=sys.stderr)
+        return 1
+    print(json.dumps({"restored": restored, "confirmed": confirmed, "published_revision": revision}))
     return 0
 
 
@@ -1553,6 +1600,7 @@ def _preflight_preparation(
                 "analysis_model": match.get("model"),
                 "analysis_analyzed_at": match.get("analyzed_at"),
                 "snapshot": str(snapshot),
+                "vacancy_binding": application_vacancy_binding(snapshot),
                 "hard_rejection_bypassed_by_user": hard_rejection_bypassed,
             })
         except Exception as exc:
@@ -1573,15 +1621,16 @@ def _preflight_preparation(
         ),
     }
     if verify_environment:
-        converter = HostMarkdownDocxConverter(project_root)
-        try:
-            report["preview"] = preview_capabilities(
-                converter.script_path, converter.options_path, converter.powershell
-            )
-        except DocumentQualityError as exc:
-            raise ValueError(
-                "CV preview is unavailable; no canonical package can be created: " + str(exc)
-            ) from exc
+        if args.document not in {"analysis", "interview-preparation"}:
+            converter = HostMarkdownDocxConverter(project_root)
+            try:
+                report["preview"] = preview_capabilities(
+                    converter.script_path, converter.options_path, converter.powershell
+                )
+            except DocumentQualityError as exc:
+                raise ValueError(
+                    "CV preview is unavailable; no canonical package can be created: " + str(exc)
+                ) from exc
         from scripts.finalize_repository import preflight as finalizer_preflight
 
         report["worktree"] = finalizer_preflight(project_root)

@@ -305,7 +305,7 @@ def validate_application_draft(
     career_source_path = career_source_path or context.career_source_path
     snapshot = op.materialize_vacancy_snapshot(vacancy_directory)
     meta = _read_yaml_mapping(snapshot / "meta.yaml", "vacancy metadata")
-    vacancy, _, _ = _load_vacancy(snapshot, meta)
+    vacancy, vacancy_version, company_version = _load_vacancy(snapshot, meta)
     draft = CodexApplicationDraftClient(
         draft_directory,
         model="deterministic-draft-validator",
@@ -321,8 +321,14 @@ def validate_application_draft(
         career_source_path=career_source_path,
         context=context,
     )
-    _validate_draft_quality(draft_directory.resolve(), validated, document=document,
-                            project_root=context.project_root, vacancy_text=str(vacancy["job_description"]), reference_date=reference_date, context=context)
+    quality = _validate_draft_quality(
+        draft_directory.resolve(), validated, document=document,
+        project_root=context.project_root, vacancy_text=str(vacancy["job_description"]),
+        reference_date=reference_date, context=context,
+        vacancy_binding=_vacancy_binding(meta, vacancy_version, company_version),
+    )
+    if quality["contract_version"] != QUALITY_CONTRACT_VERSION:
+        raise ApplicationError("new application publication requires quality schema_version 3; legacy schemas 1 and 2 are read-only")
     return validated
 
 
@@ -540,6 +546,7 @@ class ApplicationGenerator:
                     vacancy_text=str(vacancy["job_description"]),
                     reference_date=generated_at,
                     context=self.context,
+                    vacancy_binding=_vacancy_binding(meta, vacancy_version, company_version),
                 )
             )
         else:
@@ -1178,6 +1185,7 @@ def _validate_draft_quality(
     vacancy_text: str | None = None,
     reference_date: date | datetime | None = None,
     context: PreparationContext | None = None,
+    vacancy_binding: Mapping[str, str] | None = None,
 ) -> dict[str, Any]:
     quality_path = draft_directory / "quality.yaml"
     quality = _read_yaml_mapping(quality_path, "application quality declaration")
@@ -1187,6 +1195,12 @@ def _validate_draft_quality(
             "application quality declaration schema_version must be "
             f"1, 2 (legacy) or {QUALITY_CONTRACT_VERSION}: {quality_path}"
         )
+    if version == QUALITY_CONTRACT_VERSION and vacancy_binding is not None:
+        if quality.get("vacancy_binding") != vacancy_binding:
+            raise ApplicationError(
+                "application quality vacancy_binding must match the current vacancy snapshot "
+                "from prepare-preflight"
+            )
     if quality.get("workflow") != "two-wave":
         raise ApplicationError("application quality declaration workflow must be two-wave")
 
@@ -1208,6 +1222,8 @@ def _validate_draft_quality(
             "cross_file_consistency": True,
         },
     }
+    if version == QUALITY_CONTRACT_VERSION and vacancy_binding is not None:
+        method["vacancy_binding"] = dict(vacancy_binding)
     if "cover-letter" in selected:
         cover_letter = quality.get("cover_letter")
         if not isinstance(cover_letter, Mapping):
@@ -1733,6 +1749,25 @@ def _headline_terms(value: str) -> list[str]:
             terms.append(token)
             seen.add(token)
     return terms
+
+
+def application_vacancy_binding(snapshot: Path) -> dict[str, str]:
+    meta = _read_yaml_mapping(snapshot / "meta.yaml", "vacancy metadata")
+    _, vacancy_version, company_version = _load_vacancy(snapshot, meta)
+    return _vacancy_binding(meta, vacancy_version, company_version)
+
+
+def _vacancy_binding(
+    meta: Mapping[str, Any], vacancy_version: str, company_version: str
+) -> dict[str, str]:
+    vacancy_id = str(meta.get("id") or "")
+    if not vacancy_id.strip():
+        raise ApplicationError("vacancy metadata has no id")
+    return {
+        "vacancy_id": vacancy_id,
+        "vacancy_version": vacancy_version,
+        "company_version": company_version,
+    }
 
 
 def _load_vacancy(

@@ -131,6 +131,17 @@ class CvPageLayoutTests(unittest.TestCase):
 
 
 class ExportQualityTests(unittest.TestCase):
+    def test_docx_rejects_additional_unreviewed_body_words(self) -> None:
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            source, artifact = root / "cv.md", root / "cv.docx"
+            source.write_text("Build reliable services.", encoding="utf-8")
+            write_docx(artifact, ["Build reliable services."])
+            self.assertEqual(3, validate_export(source, artifact)["extracted_tokens"])
+            write_docx(artifact, ["Build reliable services.", "Stale employer statement."])
+            with self.assertRaisesRegex(DocumentQualityError, "additional text"):
+                validate_export(source, artifact)
+
     def setUp(self) -> None:
         self.temporary = tempfile.TemporaryDirectory()
         self.addCleanup(self.temporary.cleanup)

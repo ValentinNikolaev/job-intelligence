@@ -74,9 +74,11 @@ class MatchingBatchTests(unittest.TestCase):
             loaded = load_analysis_pack(pack_path)
             results = {item["directory"]: payload(80 + index) for index, item in enumerate(loaded["items"])}
             analyzer = MatchAnalyzer(registry_root, [profile], type("Client", (), {"model": "codex:test"})())
-            publish_analysis_batch(loaded, results, analyzer)
+            summary = publish_analysis_batch(loaded, results, analyzer, write_markdown=False)
+            self.assertEqual({first.directory, second.directory}, {item.directory for item in summary.published})
             self.assertTrue((registry_root / "jobs" / first.directory / "match.yaml").is_file())
             self.assertTrue((registry_root / "jobs" / second.directory / "match.yaml").is_file())
+            self.assertFalse((registry_root / "jobs" / first.directory / "match.md").exists())
 
     def test_batch_rejects_missing_result_before_writing(self) -> None:
         with tempfile.TemporaryDirectory() as temporary:

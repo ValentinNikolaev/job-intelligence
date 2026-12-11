@@ -12,7 +12,6 @@ from pathlib import Path
 from typing import Any, Mapping, Sequence
 
 from bson import json_util
-from pymongo.uri_parser import parse_uri
 
 
 PROJECT_ROOT = Path(__file__).resolve().parents[1]
@@ -31,11 +30,11 @@ from jobintel.catalog_data import load_catalog_vacancies
 from jobintel.storage_bridge import resource_environment
 from jobintel.migration import export_applications
 from jobintel.mongodb_storage import MongoStore
+from jobintel.restore_target import require_test_replica_set, validate_test_uri
 from jobintel.sheets_sync import build_export
 
 
 SCHEMA_VERSION = 1
-LOOPBACK_HOSTS = frozenset({"127.0.0.1", "localhost", "::1"})
 
 
 class VerificationError(ValueError):
@@ -73,11 +72,12 @@ def verify_restored_backup(
     production_uri = str(env.get("MONGODB_URI") or "")
     _validate_test_uri(test_uri, production_uri)
 
-    store = MongoStore(test_uri, database)
+    store = MongoStore(test_uri, database, direct_connection=True)
     try:
-        hello = store.client.admin.command("hello")
-        if hello.get("setName") != "rs0":
-            raise VerificationError("test MongoDB must report replica set rs0")
+        try:
+            require_test_replica_set(store)
+        except ValueError as exc:
+            raise VerificationError(str(exc)) from exc
         with store.lease(f"verify-restored:{manifest['backup_id']}"):
             actual = store.snapshot()
             snapshot_report = _compare_snapshots(expected, actual)
@@ -143,17 +143,10 @@ def _snapshot_from_backup(directory: Path, manifest: Mapping[str, Any]) -> Mappi
 
 
 def _validate_test_uri(test_uri: str, production_uri: str = "") -> None:
-    if not test_uri:
-        raise VerificationError("JOBINTEL_TEST_MONGODB_URI is required")
     try:
-        parsed = parse_uri(test_uri)
-    except Exception as exc:
-        raise VerificationError("JOBINTEL_TEST_MONGODB_URI is invalid") from exc
-    hosts = {str(host).casefold() for host, _ in parsed.get("nodelist", [])}
-    if not hosts or not hosts.issubset(LOOPBACK_HOSTS):
-        raise VerificationError("JOBINTEL_TEST_MONGODB_URI must contain loopback hosts only")
-    if production_uri and test_uri.strip() == production_uri.strip():
-        raise VerificationError("test and production MongoDB URIs must differ")
+        validate_test_uri(test_uri, production_uri)
+    except ValueError as exc:
+        raise VerificationError(str(exc)) from exc
 
 
 def _manifest_summary(manifest: Mapping[str, Any]) -> dict[str, Any]:
