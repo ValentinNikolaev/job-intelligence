@@ -225,10 +225,12 @@ class SheetsSyncTests(unittest.TestCase):
         exported = source()
         exported["applications"] = []
         exported["events"] = []
-        exported["coverage"] = {"confirmed_without_package_records": [{"application_id": "app-1"}]}
-        row = {"row_index": 2, "cells": {"application_id": "app-1", "vacancy_id": "vac-1"}}
+        exported["coverage"] = {"confirmed_without_package_records": [{"application_id": "app-1", "source_revision": 4}]}
+        row = {"row_index": 2, "unmanaged_data": False,
+               "cells": {"application_id": "app-1", "vacancy_id": "vac-1", "source_revision": "4"}}
         history = {"schema_version": 1, "headers": ["event_id", "application_id", "vacancy_id", "status", "effective_at", "recorded_at", "reason", "note"],
-                   "rows": [{"row_index": 2, "cells": {"event_id": "event-1", "application_id": "app-1"}}]}
+                   "rows": [{"row_index": 2, "unmanaged_data": False,
+                             "cells": {"event_id": "event-1", "application_id": "app-1"}}]}
         planning = complete_observed([row])
         planning["history"]["rows"] = history["rows"]
         planning["history"]["next_row"] = 3
@@ -241,6 +243,43 @@ class SheetsSyncTests(unittest.TestCase):
         row["cells"]["my_notes"] = "keep"
         blocked = build_sync_plan(exported, {**observed([row]), "history": history})
         self.assertEqual("excluded_application_has_manual_data", blocked["conflicts"][0]["reason"])
+
+    def test_exclusion_preserves_data_outside_managed_cells_in_both_tabs(self) -> None:
+        exported = source()
+        exported["applications"] = []
+        exported["events"] = []
+        exported["coverage"] = {"confirmed_without_package_records": [{"application_id": "app-1", "source_revision": 4}]}
+        metadata = {"spreadsheetId": "spreadsheet-1", "sheets": []}
+        cells = {"spreadsheetId": "spreadsheet-1", "sheets": []}
+        for title, sheet_id, headers in ((APPLICATION_TAB, 0, APPLICATION_HEADERS), (HISTORY_TAB, 1001, HISTORY_COLUMNS)):
+            properties = {"title": title, "sheetId": sheet_id}
+            metadata["sheets"].append({"properties": {**properties, "gridProperties": {"rowCount": 2, "columnCount": len(headers) + 1}}})
+            owned = {"application_id": "app-1", "source_revision": "4", "event_id": "event-1"}
+            body = [literal_cell_data(owned.get(header, "")) for header in headers]
+            body.append(literal_cell_data("unheaded operator data"))
+            cells["sheets"].append({"properties": properties, "data": [{"rowData": [
+                {"values": [literal_cell_data(header) for header in headers]},
+                {"values": body},
+            ]}]})
+        from jobintel.sheets_sync import workbook_read_ranges
+
+        planning = observe_workbook(metadata, cells, requested_ranges=workbook_read_ranges(metadata))
+        plan = build_sync_plan(exported, planning)
+        self.assertEqual("excluded_application_has_unmanaged_data_or_unknown_coverage", plan["conflicts"][0]["reason"])
+        self.assertEqual(0, plan["summary"]["deletes"])
+        self.assertEqual(0, plan["summary"]["history_deletes"])
+
+        cells["sheets"][0]["data"][0]["rowData"][1]["values"].pop()
+        planning = observe_workbook(metadata, cells, requested_ranges=workbook_read_ranges(metadata))
+        plan = build_sync_plan(exported, planning)
+        self.assertEqual("excluded_history_has_unmanaged_data_or_unknown_coverage", plan["conflicts"][0]["reason"])
+        with self.assertRaisesRegex(SheetsSyncError, "conflicting plan"):
+            requests_for(plan, planning)
+
+        planning["rows"][0]["cells"]["source_revision"] = "99"
+        plan = build_sync_plan(exported, planning)
+        self.assertEqual("excluded_application_revision_newer_or_unknown", plan["conflicts"][0]["reason"])
+        self.assertEqual(0, plan["summary"]["deletes"])
 
     def test_prewrite_guard_detects_row_manual_history_and_grid_drift(self) -> None:
         planning = complete_observed([{"row_index": 2, "cells": {"application_id": "other", "my_notes": "keep"}}])

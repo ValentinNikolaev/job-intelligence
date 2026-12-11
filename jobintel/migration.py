@@ -1174,7 +1174,7 @@ def export_applications(
         logs = source.list("operational_logs")
     confirmed: list[dict[str, Any]] = []
     needs_review: list[dict[str, Any]] = []
-    without_package: list[dict[str, str]] = []
+    without_package: list[dict[str, Any]] = []
     for raw in documents:
         item = dict(raw)
         confirmation = item.get("confirmation")
@@ -1188,6 +1188,7 @@ def export_applications(
                 "application_id": str(item.get("application_id") or item.get("_id") or ""),
                 "vacancy_id": str(item.get("vacancy_id") or ""),
                 "directory": str(item.get("directory") or ""),
+                "source_revision": int(item.get("revision") or item.get("source_revision") or 1),
             })
             continue
         salary = item.get("salary") if isinstance(item.get("salary"), Mapping) else {}
@@ -1227,7 +1228,8 @@ def export_applications(
                 verify_inquiry_snapshot(package_root, inquiry)
             except (OSError, ValueError):
                 without_package.append({"application_id": inquiry["application_id"],
-                                        "vacancy_id": "", "directory": inquiry["snapshot"]})
+                                        "vacancy_id": "", "directory": inquiry["snapshot"],
+                                        "source_revision": int(log.get("revision") or 1)})
                 continue
         confirmed.append({
             "entry_type": "company_inquiry", "application_id": inquiry["application_id"],
