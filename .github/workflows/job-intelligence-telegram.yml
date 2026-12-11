@@ -6,6 +6,18 @@ on:
     paths:
       - "notifications/telegram/outbox/**"
   workflow_dispatch:
+    inputs:
+      resolve_notification:
+        description: Notification ID with an outstanding delivery claim
+        type: string
+      resolution:
+        description: Resolve a claim after checking Telegram
+        type: choice
+        options: [none, confirmed_unsent, confirmed_sent]
+        default: none
+      telegram_message_id:
+        description: Telegram message ID for confirmed_sent
+        type: string
 
 permissions:
   contents: write
@@ -43,10 +55,41 @@ jobs:
 
       - name: Deliver queued notifications
         shell: bash
+        env:
+          RESOLVE_NOTIFICATION: ${{ inputs.resolve_notification || '' }}
+          RESOLUTION: ${{ inputs.resolution || 'none' }}
+          TELEGRAM_MESSAGE_ID: ${{ inputs.telegram_message_id || '' }}
         run: |
           set -euo pipefail
           git config user.name "Valentin Nikolaev"
           git config user.email "435393+ValentinNikolaev@users.noreply.github.com"
+
+          push_changes() {
+            for attempt in 1 2 3; do
+              if git push origin HEAD:main; then
+                return 0
+              fi
+              if [ "$attempt" -eq 3 ]; then
+                return 1
+              fi
+              git fetch origin main || return 1
+              git rebase origin/main || return 1
+            done
+          }
+
+          claims=notifications/telegram/receipts
+          if [ "$RESOLUTION" != "none" ]; then
+            if ! [[ "$RESOLVE_NOTIFICATION" =~ ^[0-9a-f]{64}$ ]] ||
+                [ ! -f "$claims/$RESOLVE_NOTIFICATION.dispatch.json" ] ||
+                [ ! -f "notifications/telegram/outbox/$RESOLVE_NOTIFICATION.json" ]; then
+              echo "::error::Manual resolution requires an outstanding delivery claim and its outbox file."
+              exit 1
+            fi
+            if [ "$RESOLUTION" = "confirmed_sent" ] && ! [[ "$TELEGRAM_MESSAGE_ID" =~ ^[1-9][0-9]*$ ]]; then
+              echo "::error::Confirmed delivery requires a positive Telegram message ID."
+              exit 1
+            fi
+          fi
 
           mapfile -d '' files < <(find notifications/telegram/outbox -maxdepth 1 -type f -name '*.json' -print0 | sort -z)
           if [ "${#files[@]}" -eq 0 ]; then
@@ -54,29 +97,56 @@ jobs:
             exit 0
           fi
 
+          unresolved=0
           for file in "${files[@]}"; do
             notification_id="$(basename "$file" .json)"
-            python scripts/deliver_telegram_outbox.py \
+            if ! [[ "$notification_id" =~ ^[0-9a-f]{64}$ ]]; then
+              echo "::error::Invalid Telegram outbox filename."
+              unresolved=1
+              continue
+            fi
+            claim="$claims/$notification_id.dispatch.json"
+            arguments=()
+            if [ "$RESOLUTION" != "none" ]; then
+              if [ "$notification_id" != "$RESOLVE_NOTIFICATION" ]; then
+                continue
+              fi
+              if [ "$RESOLUTION" = "confirmed_sent" ]; then
+                arguments+=(--confirmed-message-id "$TELEGRAM_MESSAGE_ID")
+              fi
+            elif [ -f "$claim" ]; then
+              echo "::error::Delivery outcome is unresolved for $notification_id. Check Telegram and resolve the claim."
+              unresolved=1
+              continue
+            else
+              mkdir -p "$claims"
+              printf '{"notification_id":"%s","run_id":"%s","run_attempt":"%s"}\n' \
+                "$notification_id" "$GITHUB_RUN_ID" "$GITHUB_RUN_ATTEMPT" > "$claim"
+              git add -- "$claim"
+              git commit -m "Claim Telegram delivery ${notification_id:0:12}"
+              push_changes
+            fi
+
+            if ! python scripts/deliver_telegram_outbox.py \
               --outbox-file "$file" \
               --sent-dir notifications/telegram/sent \
-              --receipt-dir notifications/telegram/receipts
+              --receipt-dir "$claims" "${arguments[@]}"; then
+              echo "::error::The delivery claim was retained for $notification_id."
+              unresolved=1
+              continue
+            fi
 
+            git rm -- "$claim"
             git add notifications/telegram
             git commit \
               -m "Record Telegram delivery ${notification_id:0:12}" \
               -m "Delivered by ${GITHUB_WORKFLOW} #${GITHUB_RUN_NUMBER}." \
               -m "Run: ${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}"
 
-            for attempt in 1 2 3; do
-              if git push origin HEAD:main; then
-                break
-              fi
-              if [ "$attempt" -eq 3 ]; then
-                echo "Telegram delivery was sent but its receipt could not be pushed." >> "$GITHUB_STEP_SUMMARY"
-                exit 1
-              fi
-              git fetch origin main
-              git rebase origin/main
-            done
+            if ! push_changes; then
+              echo "::error::The delivery receipt could not be pushed. The remote claim prevents an automatic resend."
+              exit 1
+            fi
             echo "- Delivered ${notification_id}" >> "$GITHUB_STEP_SUMMARY"
           done
+          exit "$unresolved"
