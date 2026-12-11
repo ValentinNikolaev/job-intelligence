@@ -3,36 +3,33 @@
 **Score:** 74/100  
 **Recommendation:** Match
 
-Strong senior PHP and backend fit for a remote healthcare platform, with relevant SQL, testing, production reliability, and healthcare-domain evidence; frontend framework, TypeScript, and explicit TDD experience remain material gaps.
+Strong PHP backend and seniority alignment with relevant SQL, testing, maintainability and collaboration evidence. The main risks are the role's explicit TypeScript/JavaScript and modern frontend-framework expectations, which are not established in the supplied profile, plus the healthcare project's strict no-AI-tools policy.
 
 ## Why it matches
 
-- More than seven years of supported PHP development across Laravel, Symfony, and production backend systems.
-- Relevant healthcare-domain and remote-work evidence from the candidate's recent Simple.life role.
-- Strong SQL, database optimisation, testing, codebase improvement, and production-reliability evidence.
+- The profile states: "I have a strong track record in PHP, with 5 years of leadership experience."
+- The candidate has 15+ years of stated software-development experience and Laravel/Symfony backend work.
+- The profile includes: "Thoroughness characterizes my approach to code and application testing, where" and lists PostgreSQL, MySQL, CI/CD, AWS and Kubernetes.
+- The remote role's backend, SQL, OOP and maintainability responsibilities fit the documented PHP and backend background.
 
 ## Gaps
 
-- TypeScript is not evidenced, and Vue.js or React experience is not evidenced; the profile only records older AngularJS/Bootstrap work.
-- Explicit TDD practice and type-safety experience are not established in the sealed candidate profile.
+- The vacancy requires proficiency in TypeScript and/or JavaScript; the supplied Candidate Profile does not provide direct evidence for that requirement.
+- The vacancy asks for Vue.js, React or a similar modern frontend framework; no such framework is evidenced in the supplied profile.
+- The profile does not directly establish TDD practice, although it does establish testing and quality work.
 
 ## Concerns
 
-- The candidate profile contains conflicting English proficiency entries; the CV source states Upper-intermediate, which meets the stated threshold but should be confirmed during screening.
+- The project states: "the use of AI-powered tools and assistants is not permitted during development"; the profile documents OpenAI-powered support automation, so working under this project policy should be confirmed explicitly.
+- Healthcare-domain experience is not established in the supplied profile.
 
 ## Requirement evidence
 
 | Requirement | Priority / basis | Match | Posting evidence | Candidate evidence | Risk / action |
 | --- | --- | --- | --- | --- | --- |
-| 7+ years of professional software development with strong PHP expertise | critical / stated | strong | 7+ years of professional experience in software development, with strong expertise in PHP. | strong track record in PHP, with 5 years of leadership experience. | / |
-| Backend application and service development in PHP | critical / stated | strong | Design, develop, and maintain backend applications and services using PHP. | strong track record in PHP, with 5 years of leadership experience. | / |
-| TypeScript and/or JavaScript | high / stated | partial | Proficiency in TypeScript and/or JavaScript. | AngularJS/Bootstrap. | TypeScript is not evidenced and the JavaScript evidence is limited to AngularJS/Bootstrap. / Confirm the depth and recency of JavaScript experience during screening. |
-| Vue.js, React, or a similar modern frontend framework | high / stated | missing | Experience with modern frontend frameworks such as Vue.js, React, or similar. |  | No Vue.js or React evidence appears in the sealed profile. / Clarify whether the role's frontend contribution is optional and assess the candidate's transferable AngularJS experience. |
-| Object-Oriented Programming and design principles | high / stated | partial | Solid understanding of Object-Oriented Programming (OOP) and design principles. | Software Design | Software design is evidenced, but explicit OOP depth is not stated. / Probe OOP design decisions and reusable component design in technical screening. |
-| Type safety and clean, reliable, maintainable code | high / stated | unknown | Strong focus on type safety and writing clean, reliable, maintainable code. |  | Type-safety practice is not established by the sealed candidate evidence. / Confirm language-level typing practices and code-quality standards during screening. |
-| Automated testing and unit/integration tests | high / stated | strong | Experience with automated testing frameworks and writing unit/integration tests. | Increased unit-tests coverage. | / |
-| SQL, database design, schema design, and query optimisation | high / stated | strong | Good knowledge of SQL and database design fundamentals. | Normalized database tables and performed extensive query optimization. | / |
-| Work with existing codebases and continuous improvement | high / stated | strong | Ability to work with existing codebases and contribute to their continuous improvement. | Developed and enhanced codebase | / |
-| English Upper-Intermediate or higher | high / stated | strong | English level: Upper-Intermediate or higher. | English - Upper-intermediate | The LinkedIn source contains conflicting English proficiency entries. / Confirm practical English communication in the interview. |
-| TDD practice or willingness to adopt it | meaningful / stated | unknown | Familiarity with Test-Driven Development (TDD), or willingness to adopt this approach. |  | TDD familiarity or willingness is not recorded. / Ask about testing workflow and willingness to adopt TDD. |
-| Remote-compatible location and working arrangement | meaningful / inferred | strong |  | Fiumicino, Latium, Italy | / |
+| Professional PHP experience | critical / stated | strong | 7+ years of professional experience in software development, with strong expertise in PHP. | I have a strong track record in PHP, with 5 years of leadership experience. | The profile summary gives the PHP leadership duration but not a separately calculated PHP total. / Use the documented PHP track record and verify the exact PHP duration if requested. |
+| TypeScript or JavaScript | high / stated | unknown | Proficiency in TypeScript and/or JavaScript. |  | Frontend-language capability is not evidenced in the supplied profile. / Verify the candidate's TypeScript/JavaScript experience before presenting a full-stack match. |
+| Modern frontend framework | high / stated | unknown | Experience with modern frontend frameworks such as Vue.js, React, or similar. |  | No Vue.js, React or similar framework is evidenced. / Confirm whether this experience exists outside the supplied profile. |
+| Automated testing | high / stated | partial | Experience with automated testing frameworks and writing unit/integration tests. | Thoroughness characterizes my approach to code and application testing, where | The profile supports testing practice but does not name the requested automated frameworks or unit/integration split. / Identify only the specific frameworks and test types supported by source evidence. |
+| SQL and database design | high / stated | strong | Good knowledge of SQL and database design fundamentals. | Normalized database tables and performed extensive query optimization. | The vacancy is healthcare-focused, while the quoted domain is not healthcare. / Map the database evidence to the role without claiming healthcare experience. |
+| No AI-powered development tools | meaningful / stated | unknown | the use of AI-powered tools and assistants is not permitted during development | Integrate OpenAI-powered auto-triage flows | Past AI integration work does not establish inability to comply, but the project's policy needs explicit confirmation. / Confirm acceptance of the project's no-AI-tools development policy. |
