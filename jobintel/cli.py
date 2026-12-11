@@ -760,7 +760,7 @@ def _fetch_collector_jobs(
         if isinstance(collector_errors, int) and collector_errors > 0:
             summary.errors += collector_errors
         sources_total = getattr(collector, "sources_total", 1)
-        if isinstance(sources_total, int) and not isinstance(sources_total, bool) and sources_total > 0:
+        if isinstance(sources_total, int) and not isinstance(sources_total, bool) and sources_total >= 0:
             summary.sources_total = sources_total
         sources_failed = getattr(collector, "sources_failed", None)
         if isinstance(sources_failed, int) and not isinstance(sources_failed, bool):

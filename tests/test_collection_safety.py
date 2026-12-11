@@ -38,6 +38,7 @@ class CollectionSafetyContractTests(unittest.TestCase):
         lock_error=None,
         lock_enter=None,
         usage_error=None,
+        additional_collectors=None,
     ):
         import jobintel.cli as cli
 
@@ -50,8 +51,9 @@ class CollectionSafetyContractTests(unittest.TestCase):
         lock.__enter__.side_effect = lock_enter or lock_error
         lock.__exit__.return_value = False
         store_patch = patch.object(cli, "_store_collected_jobs", side_effect=store_error) if store_error else patch.object(cli, "_store_collected_jobs", side_effect=lambda name, summary, jobs, registry, rejected, **kwargs: summary)
+        collectors = {"fake": collector, **(additional_collectors or {})}
         with patch.object(cli, "load_env", return_value={}), patch.object(
-            cli, "discover_collectors", return_value={"fake": collector}
+            cli, "discover_collectors", return_value=collectors
         ), patch.object(cli, "Registry", return_value=registry), patch.object(
             cli, "RejectedRegistry", return_value=rejected
         ), patch.object(cli, "ApiUsageLog", return_value=usage), patch.object(
@@ -60,7 +62,7 @@ class CollectionSafetyContractTests(unittest.TestCase):
             cli, "workflow_lock", return_value=lock
         ), store_patch:
             return cli.main([
-                "fake", "--sources", str(self.root / "sources"),
+                "all" if additional_collectors else "fake", "--sources", str(self.root / "sources"),
                 "--registry", str(self.root / "registry"),
             ])
 
@@ -70,6 +72,21 @@ class CollectionSafetyContractTests(unittest.TestCase):
                 raise RuntimeError("temporary source outage")
 
         self.assertEqual(1, self._main_with(Failing()))
+
+    def test_idle_alert_collector_does_not_mask_an_outage(self) -> None:
+        from tempfile import TemporaryDirectory
+
+        from jobintel.job_alerts import JobAlertCollector
+
+        class Failing:
+            def fetch(self):
+                raise RuntimeError("temporary source outage")
+
+        with TemporaryDirectory() as temporary:
+            missing = Path(temporary) / "alerts.json"
+            idle = JobAlertCollector({"LINKEDIN_INPUT": str(missing)}, "linkedin")
+            self.assertEqual(1, self._main_with(Failing(), additional_collectors={"linkedin": idle}))
+            self.assertEqual(0, self._main_with(idle))
 
     def test_partial_composite_source_failure_returns_tolerated_exit(self) -> None:
         class PartiallyFailing:

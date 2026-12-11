@@ -54,11 +54,16 @@ class JobAlertCollector:
         self.name = source
         default_input = Path(__file__).resolve().parents[1] / f".codex-work/job-alerts/{source}.json"
         self.input_path = Path(config.get(f"{source.upper()}_INPUT") or default_input)
+        self.sources_total = 0
 
     def fetch(self) -> Iterable[NormalizedJob]:
-        if not self.input_path.exists():
+        self.sources_total = 1
+        try:
+            raw = self.input_path.read_text(encoding="utf-8-sig")
+        except FileNotFoundError:
+            self.sources_total = 0
             return
-        payload = json.loads(self.input_path.read_text(encoding="utf-8-sig"))
+        payload = json.loads(raw)
         # Validate the whole batch before yielding anything to the storage pipeline.
         yield from normalize_batch(payload, self.name)
 
