@@ -183,6 +183,10 @@ class WorkflowContractTests(unittest.TestCase):
         self.assertIn("gh workflow run job-intelligence-collection.yml", workflow)
         self.assertIn("-f push_retry_count=1", workflow)
         self.assertIn("refusing to queue another run", workflow)
+        retry = workflow.split("gh workflow run job-intelligence-collection.yml", 1)[1]
+        retry = retry.split("- name: Revoke temporary Atlas runner access", 1)[0].strip()
+        self.assertIn("This run did not publish its changes", retry)
+        self.assertTrue(retry.endswith("exit 1"))
         self.assertNotIn("git rebase", workflow)
 
     def test_collection_workflow_has_bounded_safety_limits_and_gates_collection(self) -> None:

@@ -250,6 +250,8 @@ jobs:
           echo "changed=false" >> "$GITHUB_OUTPUT"
           echo "retry_queued=true" >> "$GITHUB_OUTPUT"
           echo "origin/${branch} advanced from ${local_base} to ${remote_head}; queued one clean collection run from the latest branch head." >> "$GITHUB_STEP_SUMMARY"
+          echo "::error::This run did not publish its changes. Check the separately queued collection run for the publication outcome."
+          exit 1
 
       - name: Revoke temporary Atlas runner access
         if: always() && steps.storage_backend.outputs.name == 'mongodb'
