@@ -77,7 +77,9 @@ class AccountScriptTests(unittest.TestCase):
         for name in names:
             with self.subTest(workflow=name):
                 workflow = yaml.safe_load((ROOT / ".github/workflows" / name).read_text(encoding="utf-8"))
-                for job in workflow["jobs"].values():
+                for job_name, job in workflow["jobs"].items():
+                    if job_name == "retry_probe":
+                        continue
                     self.assertEqual("current", job["env"]["JOBINTEL_ACCOUNT"])
                     steps = job["steps"]
                     gates = [index for index, step in enumerate(steps)

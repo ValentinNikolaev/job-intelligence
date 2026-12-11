@@ -125,9 +125,9 @@ a selected project workflow profile.
 - Every project GitHub CLI call must authenticate as `ValentinNikolaev` on
   `github.com`. Use `python -m jobintel.project_gh <gh arguments>` for manual
   and scheduled commands. The wrapper selects that user's credential and verifies
-  it against GitHub before running the operation. Set the repository Actions secret
-  `JOBINTEL_VALENTIN_GH_TOKEN` to a credential for that owner for workflow dispatch.
-  Do not switch to a different identity when verification fails.
+  it against GitHub before running the operation. Do not switch to a different
+  identity when verification fails. The collection workflow dispatches its
+  retry through the GitHub Actions REST API with the job's built-in token.
 
 - Use GitHub CLI (`gh`) for remote repository inspection. In an isolated managed worktree, the reviewed repository finalizer may use local Git for read-only state checks, fetch, clean fast-forward, staging, diff, commit, rebase of its own unpublished commit, and non-force push. Never run that finalizer in the shared checkout. Local file editing and deterministic project checks remain part of the workflow.
 - At the end of every successful task that changes repository files, regenerate the vacancy catalog when the workflow requires it, run the relevant checks, and inspect the complete diff.

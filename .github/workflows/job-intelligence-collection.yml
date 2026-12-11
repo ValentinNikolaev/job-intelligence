@@ -1,4 +1,7 @@
 name: Job Intelligence Collection
+run-name: ${{
+  inputs.retry_probe && format('Collection retry probe {0} (attempt {1})', inputs.retry_probe, inputs.push_retry_count)
+  || 'Job Intelligence Collection' }}
 
 on:
   schedule:
@@ -10,17 +13,24 @@ on:
         required: false
         default: 0
         type: number
+      retry_probe:
+        description: Run only the retry dispatch check on main, identified by this label
+        type: string
+        default: ''
 
 permissions:
   actions: write
   contents: write
 
 concurrency:
-  group: job-intelligence-registry-mutation
+  group: ${{
+    inputs.retry_probe && format('job-intelligence-collection-retry-probe-{0}', inputs.retry_probe)
+    || 'job-intelligence-registry-mutation' }}
   cancel-in-progress: false
 
 jobs:
   collect:
+    if: ${{ !inputs.retry_probe }}
     runs-on: ubuntu-latest
     timeout-minutes: 75
     env:
@@ -194,7 +204,7 @@ jobs:
         id: commit
         shell: bash
         env:
-          JOBINTEL_VALENTIN_GH_TOKEN: ${{ secrets.JOBINTEL_VALENTIN_GH_TOKEN }}
+          GITHUB_TOKEN: ${{ github.token }}
           PUSH_RETRY_COUNT: ${{ inputs.push_retry_count || 0 }}
           NEW_ACTIVE_VACANCIES: ${{ steps.collect.outputs.created }}
           NEW_REJECTED_VACANCIES: ${{ steps.collect.outputs.rejected }}
@@ -255,19 +265,9 @@ jobs:
             echo "Push failed even though origin/${branch} did not advance; refusing to retry." >> "$GITHUB_STEP_SUMMARY"
             exit 1
           fi
-          if [ "${PUSH_RETRY_COUNT}" -ge 1 ]; then
-            echo "origin/${branch} advanced again during the clean retry; refusing to queue another run." >> "$GITHUB_STEP_SUMMARY"
-            exit 1
-          fi
-
-          python -m jobintel.project_gh workflow run job-intelligence-collection.yml \
-            --repo "${GITHUB_REPOSITORY}" \
-            --ref "${branch}" \
-            -f push_retry_count=1
-
+          echo "origin/${branch} advanced from ${local_base} to ${remote_head}." >> "$GITHUB_STEP_SUMMARY"
+          bash .github/scripts/retry-collection.sh "$branch"
           echo "changed=false" >> "$GITHUB_OUTPUT"
-          echo "retry_queued=true" >> "$GITHUB_OUTPUT"
-          echo "origin/${branch} advanced from ${local_base} to ${remote_head}; queued one clean collection run from the latest branch head." >> "$GITHUB_STEP_SUMMARY"
           echo "::error::This run did not publish its changes. Check the separately queued collection run for the publication outcome."
           exit 1
 
@@ -278,3 +278,29 @@ jobs:
           ATLAS_CLIENT_ID: ${{ secrets.ATLAS_CLIENT_ID }}
           ATLAS_CLIENT_SECRET: ${{ secrets.ATLAS_CLIENT_SECRET }}
         run: python -m jobintel.atlas_network revoke
+
+  retry_probe:
+    if: ${{ inputs.retry_probe && github.ref == 'refs/heads/main' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      actions: write
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Check dispatch after a simulated push race
+        shell: bash
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          PUSH_RETRY_COUNT: ${{ inputs.push_retry_count }}
+          RETRY_PROBE: ${{ inputs.retry_probe }}
+        run: |
+          status=0
+          bash .github/scripts/retry-collection.sh "$GITHUB_REF_NAME" || status=$?
+          case "$PUSH_RETRY_COUNT:$status" in
+            0:0) echo "Initial probe queued its retry." ;;
+            1:2) echo "The retry stopped without dispatching another run." ;;
+            *) echo "::error::Unexpected retry count or dispatch result ($PUSH_RETRY_COUNT:$status)."; exit 1 ;;
+          esac

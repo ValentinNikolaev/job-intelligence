@@ -9,7 +9,6 @@ from pathlib import Path
 LOGIN = "ValentinNikolaev"
 HOST = "github.com"
 REPOSITORY = f"{LOGIN}/job-intelligence"
-TOKEN_VARIABLE = "JOBINTEL_VALENTIN_GH_TOKEN"
 
 
 class GitHubIdentityError(RuntimeError):
@@ -27,14 +26,12 @@ def _run(*args: str, root: Path | None, env: dict, input: bytes | None = None):
 
 def _verified_environment(root: Path | None) -> dict:
     env = dict(os.environ)
-    supplied_token = env.pop(TOKEN_VARIABLE, "").strip()
     for name in ("GH_TOKEN", "GITHUB_TOKEN", "GH_ENTERPRISE_TOKEN", "GITHUB_ENTERPRISE_TOKEN",
                  "GH_HOST", "GH_REPO", "GH_DEBUG"):
         env.pop(name, None)
     env.update(GH_HOST=HOST, GH_REPO=REPOSITORY, GH_PROMPT_DISABLED="1")
-    if not supplied_token:
-        result = _run("auth", "token", "--hostname", HOST, "--user", LOGIN, root=root, env=env)
-        supplied_token = result.stdout.decode("utf-8").strip() if result.returncode == 0 else ""
+    result = _run("auth", "token", "--hostname", HOST, "--user", LOGIN, root=root, env=env)
+    supplied_token = result.stdout.decode("utf-8").strip() if result.returncode == 0 else ""
     if not supplied_token:
         raise GitHubIdentityError(f"No GitHub credential is available for {LOGIN} on {HOST}")
     env["GH_TOKEN"] = supplied_token
