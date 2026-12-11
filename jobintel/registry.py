@@ -16,8 +16,16 @@ import yaml
 from . import storage_bridge as op
 
 from .models import VACANCY_STATUSES, NormalizedJob, UpsertResult
-from .normalization import canonical_vacancy_url, normalize_company, normalize_text, record_directory_name, vacancy_fingerprint
+from .normalization import (
+    canonical_vacancy_url,
+    first_posting_url,
+    normalize_company,
+    normalize_text,
+    record_directory_name,
+    vacancy_fingerprint,
+)
 from .storage_contract import SourceIdentityConflict
+from .publication_files import PublicationFiles
 
 
 SCHEMA_VERSION = 2
@@ -188,6 +196,7 @@ class Registry:
             "| Score | Discovered | Company | Title | Location | Recommendation | Sources | Job |",
             "|---:|---|---|---|---|---|---|---|",
         ]
+        files = PublicationFiles(self.root)
         for meta, directory, match in rows:
             discovered = str(meta.get("discovered_at", ""))[:10]
             sources = []
@@ -195,7 +204,12 @@ class Registry:
                 label = _escape_cell(str(ref.get("source", "")).title())
                 url = str(ref.get("url", "")).strip()
                 sources.append(f"[{label}]({_markdown_url(url)})" if url else label)
-            relative_job = f"jobs/{directory.name}/job.md"
+            if files.has_file(directory / "job.md"):
+                relative_job = _markdown_url(f"jobs/{directory.name}/job.md")
+                job_link = f"[Open]({relative_job})"
+            else:
+                posting_url = first_posting_url(meta.get("sources", []))
+                job_link = f"[Open]({_markdown_url(posting_url)})" if posting_url else "—"
             lines.append(
                 "| "
                 + " | ".join(
@@ -207,7 +221,7 @@ class Registry:
                         _escape_cell(meta.get("location")),
                         _recommendation_label(match["recommendation"]) if match is not None else "Not analyzed",
                         ", ".join(sources),
-                        f"[Open]({relative_job})",
+                        job_link,
                     )
                 )
                 + " |"

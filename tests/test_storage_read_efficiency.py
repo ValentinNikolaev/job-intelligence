@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import copy
 import os
+import subprocess
 import tempfile
 import unittest
 import uuid
@@ -11,6 +12,8 @@ from unittest.mock import Mock, patch
 import yaml
 
 from jobintel import storage_bridge as bridge
+from jobintel.catalog import generate_catalog
+from jobintel.catalog_data import load_catalog_snapshot
 from jobintel.registry import Registry, RegistryError
 
 
@@ -73,6 +76,35 @@ class StorageReadEfficiencyTests(unittest.TestCase):
             self.registry.regenerate_index()
             self.assertNotIn("Updated title", self.registry.index_path.read_text())
         self.store.get_by_directory.assert_not_called()
+
+    def test_published_indexes_link_to_checkout_artifacts_or_posting_urls(self) -> None:
+        subprocess.run(["git", "init", "-q", str(self.root)], check=True)
+        (self.root / ".gitignore").write_text("registry/jobs/directory-0/company.md\n", encoding="utf-8")
+        ignored = self.registry.jobs_dir / "directory-0" / "company.md"
+        ignored.parent.mkdir()
+        ignored.write_text("Local notes", encoding="utf-8")
+        checkout_vacancy = self.registry.jobs_dir / "directory-80"
+        checkout_vacancy.mkdir()
+        (checkout_vacancy / "job.md").write_text("Saved posting", encoding="utf-8")
+        catalog_root = self.root / "catalog"
+        self.store.get.return_value = None
+
+        with patch.object(bridge, "get_store", return_value=self.store):
+            generate_catalog(self.registry.root, catalog_root)
+            self.registry.regenerate_index()
+            snapshot = load_catalog_snapshot(self.registry.root)
+
+        catalog = (catalog_root / "index.md").read_text(encoding="utf-8")
+        index = self.registry.index_path.read_text(encoding="utf-8")
+        self.assertIn("[Backend \\| Engineer 0](https://example.test/jobs/0)", catalog)
+        self.assertIn("[Open](https://example.test/jobs/0)", index)
+        self.assertIn("(../registry/jobs/directory-80/job.md)", catalog)
+        self.assertIn("[Open](jobs/directory-80/job.md)", index)
+        self.assertNotIn("directory-0/", catalog)
+        self.assertNotIn("directory-0/", index)
+        self.assertNotIn("company.md", catalog)
+        logical = next(vacancy for vacancy in snapshot.vacancies if vacancy.vacancy_id == "vacancy-0")
+        self.assertEqual(str(ignored.parent / "job.md"), logical.artifacts.job_md)
 
     def test_invalid_match_does_not_replace_existing_index(self) -> None:
         self.registry.index_path.write_text("previous index", encoding="utf-8")
