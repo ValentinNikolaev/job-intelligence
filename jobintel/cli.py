@@ -1188,8 +1188,14 @@ def _run_analysis_batch(
     project_root: Path,
     registry_dir: Path,
 ) -> int:
+    if args.arguments == ["recover"] and not args.input:
+        return _recover_analysis_batch(args, project_root, registry_dir)
     if args.arguments or not args.input or not args.workflow or args.workflow.replace("-", "_") != "analyze":
-        print("Usage: python run.py analyze-batch --input <batch.yaml> --workflow analyze", file=sys.stderr)
+        print(
+            "Usage: python run.py analyze-batch --input <batch.yaml> --workflow analyze "
+            "or python run.py analyze-batch recover",
+            file=sys.stderr,
+        )
         return 2
     try:
         context = current_matching_context(project_root)
@@ -1201,11 +1207,6 @@ def _run_analysis_batch(
             results = pack.get("results")
             if not isinstance(results, dict):
                 raise ValueError("batch input must contain a results mapping keyed by directory")
-            notification = build_analysis_notification(
-                pack,
-                results,
-                minimum_score=policy.prepare_min_score,
-            )
             profile_paths = _profile_paths(args.profile, config, project_root, registry_dir)
             analyzer = MatchAnalyzer(
                 registry_dir,
@@ -1214,13 +1215,23 @@ def _run_analysis_batch(
                 allowed_models=policy.approved_analysis_model_labels(),
                 context=context,
             )
-            summary = publish_analysis_batch(pack, results, analyzer)
+            store = op.get_store(registry_dir)
+            if store is None:
+                notification = build_analysis_notification(pack, results, minimum_score=policy.prepare_min_score)
+                summary = publish_analysis_batch(pack, results, analyzer)
+                outbox_path = enqueue_notification(project_root, notification) if notification is not None else None
+            else:
+                from .analysis_publication import materialize_analysis_publication, save_analysis_publication
+
+                summary, publication = save_analysis_publication(
+                    store, pack, results, analyzer, minimum_score=policy.prepare_min_score,
+                )
+                if publication is not None and not summary.analyzed:
+                    raise ValueError("batch is already saved; run analyze-batch recover in a clean worktree")
+                outbox_path = materialize_analysis_publication(
+                    store, publication, project_root, registry_dir,
+                ) if publication is not None else None
             Registry(registry_dir).regenerate_index()
-            outbox_path = (
-                enqueue_notification(project_root, notification)
-                if notification is not None
-                else None
-            )
     except Exception as exc:
         print(f"Batch analysis failed: {exc}", file=sys.stderr)
         return 1
@@ -1229,6 +1240,30 @@ def _run_analysis_batch(
     print(f"Skipped unchanged: {summary.skipped}")
     print(f"Telegram outbox: {outbox_path if outbox_path is not None else 'no eligible vacancies'}")
     print("Errors: 0")
+    return 0
+
+
+def _recover_analysis_batch(args: argparse.Namespace, project_root: Path, registry_dir: Path) -> int:
+    from .analysis_publication import (
+        pending_analysis_publications,
+        reconcile_analysis_publications,
+        verified_analysis_remote_revision,
+    )
+
+    try:
+        store = op.get_store(registry_dir)
+        if store is None or not pending_analysis_publications(store):
+            print(json.dumps({"restored": 0, "confirmed": 0}))
+            return 0
+        revision = verified_analysis_remote_revision(project_root)
+        with workflow_lock(project_root, "analysis:recover", timeout_seconds=args.lock_timeout_seconds):
+            restored, confirmed = reconcile_analysis_publications(store, project_root, registry_dir, revision)
+            if restored:
+                Registry(registry_dir).regenerate_index()
+    except Exception as exc:
+        print(f"Analysis publication recovery failed: {exc}", file=sys.stderr)
+        return 1
+    print(json.dumps({"restored": restored, "confirmed": confirmed, "published_revision": revision}))
     return 0
 
 

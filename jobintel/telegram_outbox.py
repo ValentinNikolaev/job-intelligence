@@ -92,17 +92,12 @@ def build_analysis_notification(
         "minimum_score": minimum_score,
         "items": eligible,
     }
-    notification_id = hashlib.sha256(
-        json.dumps(payload, ensure_ascii=False, sort_keys=True, separators=(",", ":")).encode(
-            "utf-8"
-        )
-    ).hexdigest()
     now = (clock or (lambda: datetime.now(timezone.utc)))()
     if now.tzinfo is None:
         now = now.replace(tzinfo=timezone.utc)
     return {
         **payload,
-        "notification_id": notification_id,
+        "notification_id": _notification_id(payload),
         "created_at": now.astimezone(timezone.utc).replace(microsecond=0).isoformat().replace(
             "+00:00", "Z"
         ),
@@ -128,13 +123,35 @@ def enqueue_notification(project_root: Path, notification: Mapping[str, Any]) ->
     outbox_path.parent.mkdir(parents=True, exist_ok=True)
     content = json.dumps(validated, ensure_ascii=False, indent=2, sort_keys=True) + "\n"
     if outbox_path.is_file():
-        if outbox_path.read_text(encoding="utf-8") != content:
+        if not same_notification(load_notification(outbox_path), validated):
             raise TelegramOutboxError(f"notification ID collision: {notification_id}")
         return outbox_path
     temporary = outbox_path.with_name(f".{outbox_path.name}.{os.getpid()}.tmp")
     temporary.write_text(content, encoding="utf-8")
     os.replace(temporary, outbox_path)
     return outbox_path
+
+
+def same_notification(observed: Mapping[str, Any], expected: Mapping[str, Any]) -> bool:
+    return all(observed.get(key) == value for key, value in expected.items() if key != "created_at")
+
+
+def restrict_notification(
+    notification: Mapping[str, Any], directories: set[str],
+) -> dict[str, Any] | None:
+    validated = validate_notification(notification)
+    items = [item for item in validated["items"] if item["directory"] in directories]
+    if not items:
+        return None
+    created_at = validated.pop("created_at")
+    del validated["notification_id"]
+    payload = {**validated, "items": items}
+    return {**payload, "notification_id": _notification_id(payload), "created_at": created_at}
+
+
+def _notification_id(payload: Mapping[str, Any]) -> str:
+    data = json.dumps(payload, ensure_ascii=False, sort_keys=True, separators=(",", ":"))
+    return hashlib.sha256(data.encode("utf-8")).hexdigest()
 
 
 def load_notification(path: Path) -> dict[str, Any]:
@@ -265,11 +282,7 @@ def validate_notification(value: Mapping[str, Any]) -> dict[str, Any]:
         "minimum_score": minimum_score,
         "items": items,
     }
-    expected_id = hashlib.sha256(
-        json.dumps(payload, ensure_ascii=False, sort_keys=True, separators=(",", ":")).encode(
-            "utf-8"
-        )
-    ).hexdigest()
+    expected_id = _notification_id(payload)
     if notification_id != expected_id:
         raise TelegramOutboxError("Telegram notification ID does not match its payload")
     return {

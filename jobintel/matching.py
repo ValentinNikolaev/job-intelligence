@@ -6,7 +6,7 @@ import os
 import re
 import uuid
 from collections.abc import Callable, Collection, Mapping, Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from datetime import datetime, timezone
 from pathlib import Path, PureWindowsPath
 from typing import Any, Protocol
@@ -144,6 +144,7 @@ class AnalysisSummary:
     analyzed: int = 0
     skipped: int = 0
     errors: int = 0
+    published: list[AnalysisResult] = field(default_factory=list)
 
 
 @dataclass(frozen=True, slots=True)
@@ -313,7 +314,8 @@ class MatchAnalyzer:
     @op.transactional
     def _publish_analysis(self, directory: Path, analysis: Mapping[str, Any], *, force: bool,
                           expected_profile_version: str, expected_job_version: str,
-                          expected_prompt_version: str, context: MatchingContext) -> AnalysisResult:
+                          expected_prompt_version: str, context: MatchingContext,
+                          write_markdown: bool = True) -> AnalysisResult:
         if expected_prompt_version != context.prompt_version:
             raise MatchError("analysis prompt or matching policy changed after the draft was created")
         profile_text, profile_version, meta, vacancy, job_version = self._inputs(directory)
@@ -346,7 +348,8 @@ class MatchAnalyzer:
             "prompt_version": context.prompt_version,
             "model": self.model,
         }
-        _write_atomic(directory / "match.md", render_match_markdown(stored))
+        if write_markdown:
+            write_match_markdown(directory, stored)
         _write_atomic(match_path, yaml.safe_dump(stored, allow_unicode=True, sort_keys=False))
         return AnalysisResult(
             "analyzed", str(meta.get("id", "")), directory.name, int(stored["score"])
@@ -520,6 +523,7 @@ def publish_analysis_batch(
     analyzer: MatchAnalyzer,
     *,
     force: bool = False,
+    write_markdown: bool = True,
 ) -> AnalysisSummary:
     """Validate and publish a complete batch; a missing/duplicate key fails closed."""
     context = analyzer.matching_context()
@@ -567,11 +571,13 @@ def publish_analysis_batch(
             expected_prompt_version=context.prompt_version,
             force=force,
             context=context,
+            write_markdown=write_markdown,
         )
         if result.status == "skipped":
             summary.skipped += 1
         else:
             summary.analyzed += 1
+            summary.published.append(result)
     return summary
 
 
@@ -796,6 +802,13 @@ def _utc_iso(value: datetime) -> str:
         value = value.replace(tzinfo=timezone.utc)
     value = value.astimezone(timezone.utc).replace(microsecond=0)
     return value.isoformat().replace("+00:00", "Z")
+
+
+def write_match_markdown(directory: Path, match: Mapping[str, Any]) -> None:
+    path = directory / "match.md"
+    content = render_match_markdown(match)
+    if not path.is_file() or path.read_bytes() != content.encode("utf-8"):
+        _write_atomic(path, content)
 
 
 def _write_atomic(path: Path, content: str) -> None:

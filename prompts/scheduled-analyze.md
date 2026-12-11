@@ -51,11 +51,22 @@ then stop before commit/push and report the account/access blocker. Do not use a
 different account silently and do not force-push.
 
 Only after acquiring the lock, refresh the clean isolated checkout with
-`python scripts/finalize_repository.py preflight`. Record the authoritative backlog
+`python scripts/finalize_repository.py preflight`. Before inspecting the analysis
+queue, run `python run.py analyze-batch recover --env <primary-sources-.env>`.
+The recovery command verifies pending publication records against the remote
+default branch and rebuilds any missing match Markdown and Telegram manifests
+from MongoDB. If it reports a nonzero `restored` count, regenerate the catalog,
+run the required checks, and publish those files using the reviewed finalizer.
+Then run the recovery command again and require `restored=0` before reporting
+publication complete. End this run after recovery publication and leave new
+analysis for the next run. Keep an unconfirmed publication pending and report
+the failing step. Retry in a clean worktree to avoid publishing artifacts left
+by an earlier attempt. This applies even when the analysis queue is empty.
+
+Otherwise record the authoritative backlog
 before analysis with `python run.py api workflow-summary --json --env <primary-sources-.env>`, then inspect queue
 details with `python run.py api queues analyze --json --limit 30 --env <primary-sources-.env>`. Do not rely on stale
-task context when deciding which vacancies are pending. Release the lock with
-`python run.py workflow-lock release --lock-token-file .codex-work/workflow-lock-token.txt --env <primary-sources-.env>`.
+task context when deciding which vacancies are pending.
 While holding that token, create the pack with:
 `python run.py --workflow analyze pending analyze all --limit 15 --pack .codex-work/analyze-pack.yaml --env <primary-sources-.env>`.
 Treat that newly written pack as the only batch source for the current run. Evaluate
@@ -75,7 +86,8 @@ After the Codex run, record exact usage only when the current Codex surface expo
 usage is unavailable, report that it is unavailable; do not record a fabricated
 zero-token or zero-credit estimate.
 
-`analyze-batch` deterministically writes one tracked JSON manifest under
+`analyze-batch` commits the MongoDB matches and their publication record in the
+same transaction, then writes the Markdown and one tracked JSON manifest under
 `notifications/telegram/outbox/` when the fresh batch contains at least one newly
 analyzed vacancy with a score at or above `prepare_min_score` and without a hard
 rejection. It fails closed before publication if an eligible vacancy is missing its
@@ -99,4 +111,12 @@ generic `update data`, `update files`, `workflow changes`, or `automated update`
 subject. Put the workflow/run identifier and mechanical file counts in the commit body.
 Use `python scripts/finalize_repository.py review`, inspect its complete patch, then
 `python scripts/finalize_repository.py publish --subject <specific-subject> --body
-<run-metadata>`. Verify its reported remote head. Leave the shared checkout untouched.
+<run-metadata>`. Verify its reported remote head and run `analyze-batch recover`
+with the same environment again to confirm the published record. If it rebuilds
+artifacts, report publication pending and preserve the recovered files.
+If Telegram delivery advances the remote branch after the push and recovery
+reports that revision is unavailable locally, rerun the finalizer preflight
+from the clean worktree and retry recovery.
+Release the lock after success or failure with
+`python run.py workflow-lock release --lock-token-file .codex-work/workflow-lock-token.txt --env <primary-sources-.env>`.
+Leave the shared checkout untouched.
