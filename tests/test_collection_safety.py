@@ -6,6 +6,7 @@ import unittest
 from contextlib import contextmanager, redirect_stderr
 from io import StringIO
 from pathlib import Path
+from tempfile import TemporaryDirectory
 from unittest.mock import MagicMock, patch
 
 
@@ -25,6 +26,25 @@ class CollectionSafetyContractTests(unittest.TestCase):
         # failures and is expressly outside the collection safeguard contract.
         self.assertNotRegex(script, r'if \[ "\$status" -ne 0 \].*failure_mode.*soft.*exit 0')
 
+    def test_collection_reports_committed_store_counts_without_git_diff(self) -> None:
+        from jobintel.models import CollectorSummary
+        from jobintel.storage_contract import StorageError
+
+        class Empty:
+            def fetch(self):
+                return []
+
+        with TemporaryDirectory() as temporary:
+            output = Path(temporary) / "collection.json"
+            args = ("--collection-summary", str(output))
+            self.assertEqual(0, self._main_with(
+                Empty(), store_result=CollectorSummary(source="fake", created=3, rejected=8), extra_args=args,
+            ))
+            self.assertEqual({"created": 3, "rejected": 8}, json.loads(output.read_text(encoding="utf-8")))
+            output.unlink()
+            self.assertEqual(1, self._main_with(Empty(), store_error=StorageError("write failed"), extra_args=args))
+            self.assertFalse(output.exists())
+
     def test_collection_workflow_does_not_use_hour_long_lock_wait(self) -> None:
         workflow = self._read(".github/workflows/job-intelligence-collection.yml")
         self.assertNotIn("--lock-timeout-seconds 3600", workflow)
@@ -38,6 +58,8 @@ class CollectionSafetyContractTests(unittest.TestCase):
         lock_error=None,
         lock_enter=None,
         usage_error=None,
+        store_result=None,
+        extra_args=(),
     ):
         import jobintel.cli as cli
 
@@ -49,7 +71,12 @@ class CollectionSafetyContractTests(unittest.TestCase):
         lock = MagicMock()
         lock.__enter__.side_effect = lock_enter or lock_error
         lock.__exit__.return_value = False
-        store_patch = patch.object(cli, "_store_collected_jobs", side_effect=store_error) if store_error else patch.object(cli, "_store_collected_jobs", side_effect=lambda name, summary, jobs, registry, rejected, **kwargs: summary)
+        def store(name, summary, jobs, registry, rejected, **kwargs):
+            if store_error is not None:
+                raise store_error
+            return store_result if store_result is not None else summary
+
+        store_patch = patch.object(cli, "_store_collected_jobs", side_effect=store)
         with patch.object(cli, "load_env", return_value={}), patch.object(
             cli, "discover_collectors", return_value={"fake": collector}
         ), patch.object(cli, "Registry", return_value=registry), patch.object(
@@ -61,7 +88,7 @@ class CollectionSafetyContractTests(unittest.TestCase):
         ), store_patch:
             return cli.main([
                 "fake", "--sources", str(self.root / "sources"),
-                "--registry", str(self.root / "registry"),
+                "--registry", str(self.root / "registry"), *extra_args,
             ])
 
     def test_complete_source_outage_is_fatal(self) -> None:

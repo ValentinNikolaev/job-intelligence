@@ -132,6 +132,7 @@ def _parser() -> argparse.ArgumentParser:
     parser.add_argument("--status-note", help="status only: optional note for the manual status audit log")
     parser.add_argument("--json", action="store_true", help="emit machine-readable JSON where supported")
     parser.add_argument("--force", action="store_true", help="force analysis even when cached versions match")
+    parser.add_argument("--collection-summary", type=Path, help="write the committed collection counts as JSON")
     parser.add_argument(
         "--allow-low-score-cv-refresh",
         action="store_true",
@@ -674,6 +675,16 @@ def _main(argv: list[str] | None = None, *, root: Path | None = None, context: A
             file=sys.stderr,
         )
         return 1
+    if args.collection_summary is not None:
+        counts = {
+            "created": sum(summary.created for summary in stored_summaries),
+            "rejected": sum(summary.rejected for summary in stored_summaries),
+        }
+        try:
+            args.collection_summary.write_text(json.dumps(counts) + "\n", encoding="utf-8")
+        except OSError as exc:
+            print(f"Collection summary error: {exc}", file=sys.stderr)
+            return 1
     return COLLECTION_SOURCE_FAILURE_EXIT if source_failed else 0
 
 
