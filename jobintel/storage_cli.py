@@ -78,7 +78,7 @@ def cli_main(argv=None, *, root=None, context: AccountContext | None = None):
 def _run_storage(args, root: Path, context: AccountContext):
     store = None
     try:
-        from .migration import build_plan, import_plan, reconcile, export_applications
+        from .migration import build_plan, import_plan, reconcile, export_applications, validate_import_plan
         if args.operation == "doctor":
             store = bridge.get_store(root)
             if store is None:
@@ -103,6 +103,8 @@ def _run_storage(args, root: Path, context: AccountContext):
             elif args.operation == "migrate" and not args.apply:
                 result = import_plan(None, plan, dry_run=True)
             else:
+                if args.operation == "migrate":
+                    validate_import_plan(plan)
                 store = configured_store(root, args.database, context=context)
                 if args.operation == "migrate":
                     store.ensure_schema()

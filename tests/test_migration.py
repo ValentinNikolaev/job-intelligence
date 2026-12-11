@@ -1,6 +1,8 @@
 from __future__ import annotations
 
 import contextlib
+import hashlib
+import json
 import tempfile
 import unittest
 import uuid
@@ -23,6 +25,7 @@ from jobintel.migration import (
     project_vacancy_history,
     reconcile,
     source_identity_id,
+    stable_id,
     status_event_id,
     submission_confirmation_id,
 )
@@ -75,6 +78,19 @@ def vacancy(vacancy_id: str = "vac-1", *, status: str = "applied") -> dict:
                 {"status": "applied", "changed_at": "2026-01-02T10:00:00Z"},
             ],
         },
+    }
+
+
+def signed_plan(collections: dict) -> dict:
+    digest = hashlib.sha256(json.dumps(collections, ensure_ascii=False, sort_keys=True, separators=(",", ":")).encode()).hexdigest()
+    return {
+        "schema_version": 1,
+        "manifest": {
+            "schema_version": 1, "plan_id": stable_id("jobintel:migration-plan:v1", "git", digest),
+            "git_revision": "git", "plan_sha256": digest, "blocked": False,
+            "counts": {name: len(rows) for name, rows in collections.items()},
+        },
+        "collections": collections,
     }
 
 
@@ -426,10 +442,7 @@ class MigrationPlanTests(unittest.TestCase):
         self.assertEqual(1, plan["manifest"]["archive_stats"]["stale"]["metadata_excluded"])
 
     def test_import_is_idempotent_and_reconcile_ignores_store_envelope(self) -> None:
-        plan = {
-            "manifest": {"plan_id": "plan-1", "plan_sha256": "sha", "git_revision": "git", "blocked": False},
-            "collections": {"applications": [{"_id": "app-1", "value": 1}]},
-        }
+        plan = signed_plan({"applications": [{"_id": "app-1", "value": 1}]})
         store = FakeStore()
         first = import_plan(store, plan, dry_run=False)
         second = import_plan(store, plan, dry_run=False)
@@ -440,6 +453,23 @@ class MigrationPlanTests(unittest.TestCase):
         report = reconcile(store, plan)
         self.assertFalse(report["ok"])
         self.assertEqual(["unexpected"], report["collections"]["applications"]["unexpected"])
+
+    def test_import_refuses_a_modified_plan_and_preflights_every_collection(self) -> None:
+        store = FakeStore()
+        store.put("vacancies", "existing", {"value": "original"})
+        collections = {
+            "applications": [{"_id": "new-application", "value": 1}],
+            "vacancies": [{"_id": "existing", "value": "conflict"}],
+        }
+        plan = signed_plan(collections)
+        collections["applications"][0]["value"] = 2
+        with self.assertRaisesRegex(ValueError, "identity, counts or checksum"):
+            import_plan(store, plan, dry_run=False)
+        with self.assertRaisesRegex(ValueError, "migration conflicts with 1"):
+            import_plan(store, signed_plan(collections), dry_run=False, batch_size=1)
+        self.assertEqual([], store.list("applications"))
+        self.assertEqual([], store.list("migration_runs"))
+        self.assertEqual("original", store.get("vacancies", "existing")["value"])
 
     def test_export_excludes_needs_review_and_includes_events(self) -> None:
         apps, events, _ = project_vacancy_history(

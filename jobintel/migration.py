@@ -987,6 +987,32 @@ def _git_revision(root: Path) -> str:
     return result.stdout.strip()
 
 
+def validate_import_plan(plan: Mapping[str, Any]) -> tuple[Mapping[str, Any], Mapping[str, Any]]:
+    manifest = plan.get("manifest")
+    collections = plan.get("collections")
+    if (plan.get("schema_version") != MIGRATION_SCHEMA_VERSION
+            or not isinstance(manifest, Mapping) or not isinstance(collections, Mapping)
+            or manifest.get("schema_version") != MIGRATION_SCHEMA_VERSION):
+        raise ValueError("invalid migration plan")
+    if manifest.get("blocked"):
+        raise ValueError("migration plan contains blocked integrity issues")
+    counts = {}
+    for collection, documents in collections.items():
+        if not isinstance(collection, str) or not isinstance(documents, list):
+            raise ValueError("migration collections must be named lists")
+        identifiers = [document.get("_id") if isinstance(document, Mapping) else None for document in documents]
+        if any(not isinstance(key, str) or not key for key in identifiers) or len(set(identifiers)) != len(identifiers):
+            raise ValueError(f"migration collection has invalid or duplicate IDs: {collection}")
+        counts[collection] = len(documents)
+    digest = hashlib.sha256(_canonical_json(collections)).hexdigest()
+    revision = manifest.get("git_revision")
+    if (not isinstance(revision, str) or manifest.get("counts") != counts
+            or manifest.get("plan_sha256") != digest
+            or manifest.get("plan_id") != stable_id("jobintel:migration-plan:v1", revision, digest)):
+        raise ValueError("migration plan identity, counts or checksum do not match its contents")
+    return manifest, collections
+
+
 def import_plan(
     store: DocumentStore,
     plan: Mapping[str, Any],
@@ -997,17 +1023,11 @@ def import_plan(
     """Import a plan idempotently, retaining progress between batches."""
     if batch_size < 1:
         raise ValueError("batch_size must be positive")
-    manifest = plan.get("manifest")
-    collections = plan.get("collections")
-    if not isinstance(manifest, Mapping) or not isinstance(collections, Mapping):
-        raise ValueError("invalid migration plan")
-    if manifest.get("blocked"):
-        raise ValueError("migration plan contains blocked integrity issues")
-    counts = {str(name): len(docs) for name, docs in collections.items() if isinstance(docs, list)}
+    manifest, collections = validate_import_plan(plan)
     result: dict[str, Any] = {
         "plan_id": manifest.get("plan_id"),
         "dry_run": dry_run,
-        "planned": counts,
+        "planned": dict(manifest["counts"]),
         "inserted": Counter(),
         "unchanged": Counter(),
         "conflicts": [],
@@ -1018,50 +1038,50 @@ def import_plan(
         return result
 
     owner = f"migration:{manifest['plan_id']}"
-    lease = store.lease(owner)
-    with lease:
-        for collection in sorted(collections):
-            documents = collections[collection]
-            if not isinstance(documents, list):
-                raise ValueError(f"migration collection must be a list: {collection}")
+    with store.lease(owner):
+        checkpoint = store.get("migration_runs", manifest["plan_id"])
+        if checkpoint and any(checkpoint.get(key) != manifest[key] for key in ("plan_sha256", "git_revision")):
+            raise ValueError("migration checkpoint belongs to a different plan")
+        pending = {}
+        for collection, documents in sorted(collections.items()):
             existing = {str(item["_id"]): item for item in store.list(collection)}
-            for offset in range(0, len(documents), batch_size):
-                batch = documents[offset : offset + batch_size]
-                missing: list[dict[str, Any]] = []
-                for raw in batch:
-                    document = dict(raw)
-                    key = str(document["_id"])
-                    previous = existing.get(key)
-                    if previous is None:
-                        missing.append(document)
-                        continue
-                    expected = dict(document)
-                    expected.pop("_id")
-                    previous_payload = _storage_payload(previous)
-                    if _canonical_json(previous_payload) == _canonical_json(expected):
-                        result["unchanged"][collection] += 1
-                    else:
-                        result["conflicts"].append({"collection": collection, "_id": key})
-                if missing:
-                    bulk_insert = getattr(store, "insert_batch", None)
-                    if callable(bulk_insert):
-                        inserted = int(bulk_insert(collection, missing))
-                        if inserted != len(missing):
-                            raise ValueError(
-                                f"bulk insert count mismatch for {collection}: {inserted} != {len(missing)}"
-                            )
-                    else:
-                        with store.transaction():
-                            for document in missing:
-                                payload = dict(document)
-                                key = str(payload.pop("_id"))
-                                store.put(collection, key, payload, expected_revision=0)
-                    result["inserted"][collection] += len(missing)
-                _record_progress(store, manifest, collection, min(offset + batch_size, len(documents)), len(documents))
+            missing = []
+            for document in documents:
+                key = document["_id"]
+                previous = existing.get(key)
+                if previous is None:
+                    missing.append(document)
+                elif _canonical_json(_storage_payload(previous)) == _canonical_json({k: v for k, v in document.items() if k != "_id"}):
+                    result["unchanged"][collection] += 1
+                else:
+                    result["conflicts"].append({"collection": collection, "_id": key})
+            pending[collection] = missing
+        if result["conflicts"]:
+            raise ValueError(f"migration conflicts with {len(result['conflicts'])} existing documents")
+        for collection, missing in pending.items():
+            total = len(collections[collection])
+            for offset in range(0, len(missing), batch_size):
+                batch = missing[offset : offset + batch_size]
+                bulk_insert = getattr(store, "insert_batch", None)
+                if callable(bulk_insert):
+                    inserted = int(bulk_insert(collection, batch))
+                    if inserted != len(batch):
+                        raise ValueError(f"bulk insert count mismatch for {collection}: {inserted} != {len(batch)}")
+                else:
+                    with store.transaction():
+                        for document in batch:
+                            payload = dict(document)
+                            key = str(payload.pop("_id"))
+                            store.put(collection, key, payload, expected_revision=0)
+                result["inserted"][collection] += len(batch)
+                completed = result["unchanged"][collection] + result["inserted"][collection]
+                _record_progress(store, manifest, collection, completed, total)
+        if pending and (result["inserted"] or not checkpoint or checkpoint.get("status") != "complete"):
+            collection = next(reversed(pending))
+            total = len(collections[collection])
+            _record_progress(store, manifest, collection, total, total, complete=True)
     result["inserted"] = dict(result["inserted"])
     result["unchanged"] = dict(result["unchanged"])
-    if result["conflicts"]:
-        raise ValueError(f"migration conflicts with {len(result['conflicts'])} existing documents")
     return result
 
 
@@ -1071,6 +1091,8 @@ def _record_progress(
     collection: str,
     completed: int,
     total: int,
+    *,
+    complete: bool = False,
 ) -> None:
     key = str(manifest["plan_id"])
     previous = store.get("migration_runs", key)
@@ -1081,7 +1103,7 @@ def _record_progress(
         "collection": collection,
         "completed": completed,
         "total": total,
-        "status": "complete" if completed == total else "running",
+        "status": "complete" if complete else "running",
     }
     store.put(
         "migration_runs",
