@@ -178,7 +178,7 @@ jobs:
         id: commit
         shell: bash
         env:
-          GH_TOKEN: ${{ github.token }}
+          JOBINTEL_VALENTIN_GH_TOKEN: ${{ secrets.JOBINTEL_VALENTIN_GH_TOKEN }}
           PUSH_RETRY_COUNT: ${{ inputs.push_retry_count || 0 }}
         run: |
           set -euo pipefail
@@ -242,7 +242,7 @@ jobs:
             exit 1
           fi
 
-          gh workflow run job-intelligence-collection.yml \
+          python -m jobintel.project_gh workflow run job-intelligence-collection.yml \
             --repo "${GITHUB_REPOSITORY}" \
             --ref "${branch}" \
             -f push_retry_count=1

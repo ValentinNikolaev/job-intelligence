@@ -30,9 +30,25 @@ class PublicationBranchResolutionTests(unittest.TestCase):
                         return json.dumps(refs).encode()
                     return ("a" * 40).encode()
 
-                with patch.object(fin, "gh", side_effect=gh):
+                git = fin.git
+                def local_git(root, *args):
+                    if args == ("remote", "get-url", "origin"):
+                        return b"git@github-personal:example/fixture.git"
+                    return git(root, *args)
+
+                with patch.object(fin, "gh", side_effect=gh), patch.object(fin, "git", side_effect=local_git):
                     self.assertEqual(("example/fixture", "review/python", expected),
                                      fin.remote_info(Path(temporary), "review/python"))
+
+    def test_remote_inspection_rejects_an_origin_for_another_repository(self) -> None:
+        reply = json.dumps({"nameWithOwner": "ValentinNikolaev/job-intelligence",
+                            "defaultBranchRef": {"name": "main"}}).encode()
+        with patch.object(fin, "gh", return_value=reply) as remote, patch.object(
+            fin, "git", return_value=b"https://github.com/other/job-intelligence.git",
+        ):
+            with self.assertRaisesRegex(fin.FinalizationError, "Git origin does not point"):
+                fin.remote_info(Path.cwd())
+        remote.assert_called_once()
 
     def test_invalid_branch_is_rejected_before_remote_access(self) -> None:
         with tempfile.TemporaryDirectory() as temporary, patch.object(fin, "gh") as gh:

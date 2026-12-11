@@ -37,18 +37,11 @@ it never copies or prints dotenv values. Do not rely on setting a shell environm
 one command and then invoking a later command: scheduled shell commands may use
 separate processes. A missing explicit `--env` file is a hard preflight failure.
 
-Before repository inspection or synchronization, verify the GitHub CLI identity and
-write access for the configured repository. Run `gh auth status --hostname github.com`
-and `gh api user --jq .login`; if the active account is not the intended account for
-the repository, switch explicitly with `gh auth switch --hostname github.com --user
-<correct-account>` and verify the login again. Confirm that this account can push to
-the repository before starting finalization, then run `gh auth setup-git` so the Git
-transport used by the finalizer uses the selected account. Verify the effective
-transport/account with a non-destructive remote check; a successful `gh api` identity
-alone is insufficient when Git uses a stale SSH identity. If no authenticated account
-with write access is available, continue only through local analysis and verification,
-then stop before commit/push and report the account/access blocker. Do not use a
-different account silently and do not force-push.
+Before repository inspection or synchronization, run `python -m jobintel.project_gh api user --jq .login` and
+confirm it reports `ValentinNikolaev`. Use `python -m jobintel.project_gh` for every GitHub CLI call.
+Verify that the project Git remote uses the personal transport before finalization.
+If authentication or connectivity fails, report the account or network blocker
+and preserve the local worktree.
 
 Only after acquiring the lock, refresh the clean isolated checkout with
 `python scripts/finalize_repository.py preflight`. Record the authoritative backlog

@@ -9,7 +9,7 @@ model-dependent vacancy analysis, prepare applications, change vacancy statuses,
 call the OpenAI Platform API from project code.
 
 Before benchmarking, use a clean isolated managed worktree and inspect its local
-checkout and remote revision with `gh repo view`. This repository is a canonical
+checkout and remote revision with `python -m jobintel.project_gh repo view`. This repository is a canonical
 non-fork, so do not use `gh repo sync`, which requires a fork upstream. In the
 clean worktree, fetch the configured default branch with Git and fast-forward to
 it only when the checkout is clean and strictly behind. Stop on a fetch failure,
