@@ -1124,12 +1124,19 @@ def reconcile(store: DocumentStore, plan: Mapping[str, Any]) -> dict[str, Any]:
     return report
 
 
-def _complete_package_locator(application: Mapping[str, Any], root: Path) -> str | None:
+def _complete_package_locator(
+    application: Mapping[str, Any], root: Path, application_directory: str = "application",
+) -> str | None:
     """Return a package link when the default documents exist; letters are optional."""
     directory = str(application.get("directory") or "")
     if not directory or Path(directory).name != directory or "/" in directory or "\\" in directory:
         return None
-    package = root / "registry" / "jobs" / directory / "application"
+    if (not application_directory or application_directory in {".", ".."}
+            or Path(application_directory).name != application_directory or "\\" in application_directory):
+        raise ValueError(f"invalid application directory for {directory}")
+    locator = str(application.get("package_locator") or "")
+    package_relative = f"registry/jobs/{directory}/{application_directory}"
+    package = root / package_relative
     if all((package / filename).is_file() for filename in _COMPLETE_PACKAGE_FILES):
         manifest = yaml.safe_load((package / "manifest.yaml").read_text(encoding="utf-8"))
         current_documents = {"cv", "analysis", "interview-preparation"}
@@ -1137,10 +1144,10 @@ def _complete_package_locator(application: Mapping[str, Any], root: Path) -> str
             current_documents.issubset(manifest.get("documents") or {})
             or (_COMPLETE_PACKAGE_FILES - {"manifest.yaml"}).issubset(manifest.get("files") or [])
         ):
-            return str(application.get("package_locator") or (
-                f"{REPOSITORY_URL}/tree/main/registry/jobs/{quote(directory)}/application"
-            ))
-    locator = str(application.get("package_locator") or "")
+            if locator and (application_directory == "application"
+                            or unquote(urlsplit(locator).path).rstrip("/").endswith(f"/{package_relative}")):
+                return locator
+            return f"{REPOSITORY_URL}/tree/main/{quote(package_relative)}"
     url = urlsplit(locator)
     if url.netloc != "github.com" or "/archives/" not in url.path:
         return None
@@ -1155,7 +1162,7 @@ def _complete_package_locator(application: Mapping[str, Any], root: Path) -> str
         names = {
             PurePosixPath(name).name
             for name in bundle.namelist()
-            if f"/{directory}/application/" in f"/{name}"
+            if f"/{directory}/{application_directory}/" in f"/{name}"
         }
     return locator if _COMPLETE_PACKAGE_FILES.issubset(names) else None
 
@@ -1164,14 +1171,24 @@ def export_applications(
     source: Mapping[str, Any] | DocumentStore, *, package_root: Path | None = None
 ) -> dict[str, Any]:
     """Return the stable Sheets input and explicit coverage exceptions."""
+    vacancies = []
     if isinstance(source, Mapping):
         documents = source.get("collections", {}).get("applications", [])
         events = source.get("collections", {}).get("status_events", [])
         logs = source.get("collections", {}).get("operational_logs", [])
+        if package_root is not None:
+            vacancies = source.get("collections", {}).get("vacancies", [])
     else:
         documents = source.list("applications")
         events = source.list("status_events")
         logs = source.list("operational_logs")
+        vacancy_ids = sorted({str(item["vacancy_id"]) for item in documents if item.get("vacancy_id")})
+        if package_root is not None and vacancy_ids:
+            vacancies = source.list("vacancies", {"_id": {"$in": vacancy_ids}})
+    application_directories = {
+        str(vacancy["_id"]): str(vacancy["meta"].get("application_directory") or "application").strip()
+        for vacancy in vacancies
+    }
     confirmed: list[dict[str, Any]] = []
     needs_review: list[dict[str, Any]] = []
     without_package: list[dict[str, str]] = []
@@ -1182,7 +1199,10 @@ def export_applications(
         if state != "confirmed":
             needs_review.append(_storage_payload(item))
             continue
-        package_locator = _complete_package_locator(item, package_root) if package_root is not None else item.get("package_locator")
+        package_locator = item.get("package_locator")
+        if package_root is not None:
+            application_directory = application_directories.get(str(item.get("vacancy_id")), "application")
+            package_locator = _complete_package_locator(item, package_root, application_directory)
         if package_root is not None and package_locator is None:
             without_package.append({
                 "application_id": str(item.get("application_id") or item.get("_id") or ""),

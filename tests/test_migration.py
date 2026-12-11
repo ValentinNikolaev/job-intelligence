@@ -79,6 +79,38 @@ def vacancy(vacancy_id: str = "vac-1", *, status: str = "applied") -> dict:
 
 
 class MigrationProjectionTests(unittest.TestCase):
+    def test_sheets_uses_confirmed_vacancys_canonical_fallback_package(self) -> None:
+        directory = "2026-01-01_acme_engineer"
+        document = vacancy()
+        document["meta"]["application_directory"] = "application-codex"
+        application = {
+            "application_id": "app-1", "vacancy_id": document["_id"], "directory": directory,
+            "company": "Acme", "title": "Engineer", "current_status": "applied",
+            "confirmation": {"state": "confirmed"}, "revision": 4,
+            "package_locator": f"https://github.com/example/jobs/tree/old/registry/jobs/{directory}/application",
+        }
+        event = {"event_id": "event-1", "application_id": "app-1", "vacancy_id": document["_id"], "status": "applied"}
+        collections = {"vacancies": [document], "applications": [application], "status_events": [event]}
+        store = FakeStore()
+        store.data = {name: {str(index): row for index, row in enumerate(rows)} for name, rows in collections.items()}
+
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            package = root / "registry" / "jobs" / directory / "application-codex"
+            package.mkdir(parents=True)
+            for name in ("cv.md", "cv.docx", "analysis.md", "interview-preparation.md"):
+                (package / name).write_bytes(b"fixture")
+            (package / "manifest.yaml").write_text(
+                yaml.safe_dump({"documents": {name: {} for name in ("cv", "analysis", "interview-preparation")}}),
+                encoding="utf-8",
+            )
+            for data in ({"collections": collections}, store):
+                with self.subTest(data_type=type(data).__name__):
+                    exported = export_applications(data, package_root=root)
+                    self.assertEqual(["event-1"], [row["event_id"] for row in exported["events"]])
+                    self.assertEqual(0, exported["coverage"]["confirmed_without_package"])
+                    self.assertTrue(exported["applications"][0]["package_url"].endswith("/application-codex"))
+
     def test_sheets_export_requires_complete_package_and_resolves_new_folder_link(self) -> None:
         def application(identifier: str, directory: str) -> dict:
             return {"application_id": identifier, "vacancy_id": identifier, "directory": directory,
