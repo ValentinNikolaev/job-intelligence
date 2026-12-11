@@ -134,19 +134,25 @@ def project_vacancy_history(
     if not vacancy_id:
         raise ValueError("vacancy record requires an existing vacancy UUID")
     relevant = [dict(item) for item in manual_events if str(item.get("vacancy_id") or "") == vacancy_id]
-    manual_by_key: dict[tuple[str, str, str], dict[str, Any]] = {}
-    manual_order_by_key: dict[tuple[str, str, str], int] = {}
+    manual_by_key: dict[tuple[str, str, str], list[tuple[int, dict[str, Any]]]] = defaultdict(list)
     for manual_order, item in enumerate(relevant):
         key = (
             str(item.get("changed_at") or ""),
             str(item.get("from_status") or ""),
             str(item.get("to_status") or ""),
         )
-        manual_by_key[key] = item
-        manual_order_by_key[key] = manual_order
+        manual_by_key[key].append((manual_order, item))
 
     events: list[dict[str, Any]] = []
-    consumed: set[tuple[str, str, str]] = set()
+    consumed: set[int] = set()
+    occurrences: Counter[tuple[str, str, str]] = Counter()
+
+    def next_event_id(key: tuple[str, str, str]) -> str:
+        occurrence = occurrences[key]
+        occurrences[key] += 1
+        original = status_event_id(vacancy_id, *key)
+        return stable_id("jobintel:status-event-occurrence:v1", original, occurrence) if occurrence else original
+
     previous = ""
     history = meta.get("status_history") or []
     if not isinstance(history, list):
@@ -159,10 +165,12 @@ def project_vacancy_history(
         if not status or not recorded_at:
             raise ValueError(f"incomplete status_history item for {vacancy_id}")
         key = (recorded_at, previous, status)
-        audit = manual_by_key.get(key)
-        if audit is not None:
-            consumed.add(key)
-        event_id = status_event_id(vacancy_id, recorded_at, previous, status)
+        candidates = manual_by_key.get(key, [])
+        occurrence = occurrences[key]
+        manual_order, audit = candidates[occurrence] if occurrence < len(candidates) else (None, None)
+        if manual_order is not None:
+            consumed.add(manual_order)
+        event_id = next_event_id(key)
         event = {
             "_id": event_id,
             "schema_version": 1,
@@ -184,7 +192,7 @@ def project_vacancy_history(
             ),
             "source": "status_history+manual_status_log" if audit else "status_history",
             "ordinal": ordinal,
-            "manual_order": manual_order_by_key.get(key),
+            "manual_order": manual_order,
         }
         events.append(event)
         previous = status
@@ -197,12 +205,12 @@ def project_vacancy_history(
             str(audit.get("from_status") or ""),
             str(audit.get("to_status") or ""),
         )
-        if key in consumed:
+        if manual_order in consumed:
             continue
         recorded_at, from_status, status = key
         if not recorded_at or not status:
             continue
-        event_id = status_event_id(vacancy_id, recorded_at, from_status, status)
+        event_id = next_event_id(key)
         events.append(
             {
                 "_id": event_id,

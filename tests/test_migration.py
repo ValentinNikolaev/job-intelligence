@@ -119,6 +119,23 @@ class MigrationProjectionTests(unittest.TestCase):
         self.assertEqual(str(expected), event)
         self.assertEqual(application_id("vac-1", event), application_id("vac-1", event))
 
+    def test_repeated_same_second_transition_keeps_distinct_events_and_audits(self) -> None:
+        recorded_at = "2026-01-02T10:00:00Z"
+        statuses = ("found", "applied", "reviewing", "applied", "reviewing", "applied")
+        document = vacancy()
+        document["meta"]["status_history"] = [{"status": status, "changed_at": recorded_at} for status in statuses]
+        audits = [
+            {"vacancy_id": "vac-1", "changed_at": recorded_at, "from_status": before,
+             "to_status": after, "reason": f"transition {index}"}
+            for index, (before, after) in enumerate(zip(statuses, statuses[1:]), start=1)
+        ]
+        applications, events, _ = project_vacancy_history(document, audits)
+        self.assertEqual(6, len({event["event_id"] for event in events}))
+        self.assertEqual(3, len({item["_id"] for item in applications}))
+        self.assertEqual([None, *(item["reason"] for item in audits)], [event["reason"] for event in events])
+        self.assertEqual(status_event_id("vac-1", recorded_at, "reviewing", "applied"), events[3]["event_id"])
+        self.assertEqual((applications, events), project_vacancy_history(document, audits)[:2])
+
     def test_applied_time_is_unknown_without_effective_date(self) -> None:
         manual = [{
             "vacancy_id": "vac-1", "changed_at": "2026-01-02T10:00:00Z",
