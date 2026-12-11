@@ -321,8 +321,10 @@ def validate_application_draft(
         career_source_path=career_source_path,
         context=context,
     )
-    _validate_draft_quality(draft_directory.resolve(), validated, document=document,
-                            project_root=context.project_root, vacancy_text=str(vacancy["job_description"]), reference_date=reference_date, context=context)
+    quality = _validate_draft_quality(draft_directory.resolve(), validated, document=document,
+                                      project_root=context.project_root, vacancy_text=str(vacancy["job_description"]), reference_date=reference_date, context=context)
+    if quality["contract_version"] != QUALITY_CONTRACT_VERSION:
+        raise ApplicationError("new application publication requires quality schema_version 3; legacy schemas 1 and 2 are read-only")
     return validated
 
 

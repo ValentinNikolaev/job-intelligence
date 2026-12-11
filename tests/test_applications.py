@@ -533,6 +533,7 @@ class ApplicationTests(unittest.TestCase):
         draft, package, quality = self.v2_letter_draft()
         add_letter_review(self.project, draft, quality, package)
         (draft / "cover-letter.md").write_text(package["cover_letter_markdown"], encoding="utf-8")
+        validate_application_draft(self.directory, draft, document="cover-letter")
         client = CodexApplicationDraftClient(draft, model="test-model", document="cover-letter")
         generator = self._generator(client, RealFixtureConverter(), document="cover-letter")
         self.assertEqual("prepared", generator.generate_directory(self.directory).status)
@@ -1331,7 +1332,7 @@ class ApplicationTests(unittest.TestCase):
         with self.assertRaisesRegex(ApplicationError, "professional identity"):
             validate_application_package(payload)
 
-    def test_validate_application_cli_checks_draft_without_publishing(self) -> None:
+    def test_validate_application_cli_rejects_legacy_draft_without_publishing(self) -> None:
         draft = self.project / "application-draft"
         draft.mkdir()
         filenames = {
@@ -1344,8 +1345,8 @@ class ApplicationTests(unittest.TestCase):
             (draft / filename).write_text(payload[field], encoding="utf-8")
         write_quality_contract(draft)
 
-        output = StringIO()
-        with redirect_stdout(output):
+        errors = StringIO()
+        with redirect_stderr(errors):
             result = main(
                 [
                     "validate-application",
@@ -1357,8 +1358,8 @@ class ApplicationTests(unittest.TestCase):
                 ]
             )
 
-        self.assertEqual(0, result)
-        self.assertIn(f"Application draft valid: {self.directory.name}", output.getvalue())
+        self.assertEqual(1, result)
+        self.assertIn("requires quality schema_version 3", errors.getvalue())
         self.assertFalse((self.directory / "application").exists())
 
         (draft / "cover-letter.md").write_text("word " * 451, encoding="utf-8")
@@ -1374,12 +1375,11 @@ class ApplicationTests(unittest.TestCase):
                     str(draft),
                 ]
             )
-        # Default validation never reads even a malformed, unselected letter.
-        self.assertEqual(0, result)
-        self.assertEqual("", errors.getvalue())
+        self.assertEqual(1, result)
+        self.assertIn("requires quality schema_version 3", errors.getvalue())
         self.assertFalse((self.directory / "application").exists())
 
-    def test_validate_application_cli_accepts_explicit_cv_only_draft(self) -> None:
+    def test_validate_application_cli_rejects_explicit_cv_with_legacy_quality(self) -> None:
         draft = self.project / "cv-only-draft"
         draft.mkdir()
         (draft / "cv.md").write_text(
@@ -1400,7 +1400,7 @@ class ApplicationTests(unittest.TestCase):
             ]
         )
 
-        self.assertEqual(0, result)
+        self.assertEqual(1, result)
         self.assertFalse((self.directory / "application").exists())
 
     def test_partial_cv_publish_preserves_other_documents_and_cache_scope(self) -> None:
