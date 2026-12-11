@@ -443,11 +443,14 @@ def _snapshot_counts(snapshot: Mapping[str, Any] | None) -> dict[str, Any]:
 
 
 def _validate_artifact_references(snapshot: Mapping[str, Any], root: Path) -> dict[str, Any]:
+    from .artifact_paths import is_word_lock_file
+
     collections = snapshot.get("collections")
     if not isinstance(collections, Mapping):
         raise ValueError("database snapshot has no collections mapping")
     manifests = _collection_documents(collections, "artifact_manifests")
     checked = 0
+    ignored_lock_files = 0
     total = 0
     required: list[dict[str, Any]] = []
     for manifest in manifests:
@@ -461,6 +464,13 @@ def _validate_artifact_references(snapshot: Mapping[str, Any], root: Path) -> di
             if not isinstance(item, Mapping):
                 raise ValueError(f"artifact manifest {manifest.get('_id')} has an invalid file")
             locator = str(item.get("path") or "")
+            path = PurePosixPath(locator)
+            if (not path.is_absolute() and ".." not in path.parts
+                    and path.parts[:3] == ("registry", "jobs", directory)
+                    and len(path.parts) >= 5 and path.parts[3].startswith("application")
+                    and is_word_lock_file(path)):
+                ignored_lock_files += 1
+                continue
             expected_hash = str(item.get("sha256") or "")
             expected_size = item.get("size")
             raw = _artifact_bytes(root, directory, locator)
@@ -502,6 +512,7 @@ def _validate_artifact_references(snapshot: Mapping[str, Any], root: Path) -> di
         total += item["size"]
     return {
         "files": checked,
+        "ignored_word_lock_files": ignored_lock_files,
         "lifecycle_files": len(lifecycle_files),
         "evidence": evidence_checked,
         "bytes": total,

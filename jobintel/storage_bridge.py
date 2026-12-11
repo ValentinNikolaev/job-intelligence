@@ -23,6 +23,7 @@ import yaml
 
 from .config import load_env, resolve_environment
 from .accounts import AccountConfigurationError, AccountContext, require_account_context
+from .artifact_paths import is_word_lock_file
 
 _STORES: dict[tuple[str, str, str], Any] = {}
 _LOCAL = threading.local()
@@ -465,7 +466,7 @@ def record_package(directory: Path, application: Path) -> None:
         files = [{"path": p.relative_to(root).as_posix(), "size": p.stat().st_size,
                   "sha256": hashlib.sha256(p.read_bytes()).hexdigest()}
                  for package in sorted(directory.glob("application*")) if package.is_dir()
-                 for p in sorted(package.rglob("*")) if p.is_file()]
+                 for p in sorted(package.rglob("*")) if p.is_file() and not is_word_lock_file(p)]
         locator = directory.relative_to(root).as_posix()
         key = stable_id("jobintel:package:v1", doc["_id"], locator)
         previous = store.get("artifact_manifests", key)

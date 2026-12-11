@@ -21,6 +21,7 @@ from jobintel.backup import (
     _filesystem_path,
     _project_files,
     _safe_archive_name,
+    _validate_artifact_references,
     create_backup,
     create_yaml_backup,
     restore_backup,
@@ -81,6 +82,28 @@ def tiny_plan() -> dict:
 
 
 class BackupTests(unittest.TestCase):
+    def test_existing_package_receipt_ignores_word_lock_but_requires_real_artifacts(self) -> None:
+        with tempfile.TemporaryDirectory() as temporary:
+            root = self._root(temporary)
+            package = root / "registry/jobs/job-a/application"
+            package.mkdir(parents=True)
+            raw = b"real package"
+            document = package / "cv.docx"
+            document.write_bytes(raw)
+            snapshot = {"collections": {"artifact_manifests": {"documents": [{
+                "directory": "job-a",
+                "files": [
+                    {"path": "registry/jobs/job-a/application/~$cv.docx", "size": 1, "sha256": "stale"},
+                    {"path": document.relative_to(root).as_posix(), "size": len(raw), "sha256": hashlib.sha256(raw).hexdigest()},
+                ],
+            }]}}}
+            receipt = _validate_artifact_references(snapshot, root)
+            self.assertEqual(1, receipt["ignored_word_lock_files"])
+            self.assertEqual(1, receipt["files"])
+            document.unlink()
+            with self.assertRaisesRegex(ValueError, "cannot read artifact"):
+                _validate_artifact_references(snapshot, root)
+
     def _root(self, temporary: str) -> Path:
         root = Path(temporary) / "repo"
         (root / "registry").mkdir(parents=True)
